@@ -1,0 +1,34 @@
+# 内置模型：对话用硅基流动上的腾讯混元 Hy4-preview，向量用 BAAI/bge-m3（硅基流动）。
+# 密钥来自 .env（SILICONFLOW_API_KEY / DEEPSEEK_API_KEY），此处只用 ${} 引用。
+builtin_models:
+  - id: builtin-hunyuan-chat
+    type: KnowledgeQA
+    source: remote
+    is_default: true
+    name: tencent/Hy4-preview
+    parameters:
+      base_url: https://api.siliconflow.cn/v1
+      api_key: ${SILICONFLOW_API_KEY}
+      provider: siliconflow
+
+  - id: builtin-siliconflow-embedding
+    type: Embedding
+    source: remote
+    is_default: true
+    name: BAAI/bge-m3
+    parameters:
+      base_url: https://api.siliconflow.cn/v1
+      api_key: ${SILICONFLOW_API_KEY}
+      provider: siliconflow
+      embedding_parameters:
+        dimension: 1024
+
+  - id: builtin-deepseek-chat
+    type: KnowledgeQA
+    source: remote
+    is_default: false
+    name: deepseek-chat
+    parameters:
+      base_url: https://api.deepseek.com/v1
+      api_key: ${DEEPSEEK_API_KEY}
+      provider: deepseek

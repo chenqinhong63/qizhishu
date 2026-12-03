@@ -1,0 +1,58 @@
+---
+description: WeKnora 架构与本机标准版前后端启动方式
+alwaysApply: true
+---
+
+# 项目架构与本机启动
+
+本仓库是 WeKnora（知识库 RAG）。当前在 Windows 上跑的是**标准版**，不是 Lite。
+
+## 架构
+
+- 后端：Go，入口 `cmd/server`（Gin）。业务在 `internal/`。配置 `config/config.yaml`，`${VAR}` 由进程环境展开。
+- 前端：Vue 3 + Vite + Pinia，目录 `frontend/`。开发服务器把 `/api`、`/files`、`/mcp` 代理到 `http://localhost:8080`。
+- 标准版依赖：Postgres（ParadeDB）、Redis（Asynq）、docreader（gRPC 解析文档）。
+- 内置模型：`config/builtin_models.yaml`，启动时按 id UPSERT。密钥只放 `.env`，YAML 里用 `${变量名}`。当前默认对话是硅基流动上的 `tencent/Hy4-preview`，默认向量是 `BAAI/bge-m3`（1024 维）。DeepSeek `deepseek-chat` 是非默认备选。
+- 内置智能体（如「快速问答」）的 `model_id` 默认为空。前端会提示未就绪，需要在界面里选定对话模型后才能发送。
+- Lite（`WeKnora-lite`、`.env.lite`、SQLite）不是当前环境。标准版二进制不会自动读 `.env`，只有设置了 `ENV_FILE` 才会加载；已存在的进程环境变量优先于文件。
+
+## 本机怎么启动
+
+官方 `app` 镜像在本机解包后入口脚本等文件是 0 字节，所以 **不要** `docker compose up` 整个栈。只起基础设施，后端和前端在宿主机跑。`docker-compose.override.yml` 把端口绑在 `127.0.0.1`。
+
+在仓库根目录，PowerShell：
+
+```powershell
+docker compose up -d postgres redis docreader
+```
+
+```powershell
+New-Item -ItemType Directory -Force -Path .\.local-data\files | Out-Null
+$env:ENV_FILE = (Resolve-Path .\.env).Path
+$env:DB_HOST = "127.0.0.1"
+$env:REDIS_ADDR = "127.0.0.1:6379"
+$env:DOCREADER_ADDR = "127.0.0.1:50051"
+$env:DOCREADER_TRANSPORT = "grpc"
+$env:LOCAL_STORAGE_BASE_DIR = (Resolve-Path .\.local-data\files).Path
+.\WeKnora.exe
+```
+
+`.env` 里的 `DB_HOST=postgres`、`REDIS_ADDR=redis:6379` 是给容器用的。宿主机必须用上面的 `127.0.0.1` 覆盖，否则后端连不上。
+
+另开一个终端：
+
+```powershell
+cd frontend
+npm run dev
+```
+
+- 前端：http://localhost:5173
+- 后端：http://127.0.0.1:8080 ，健康检查 `/health`
+- Postgres `127.0.0.1:5432`，Redis `127.0.0.1:6379`，docreader `127.0.0.1:50051`
+
+改了 `config/builtin_models.yaml` 或 `.env` 后要停掉旧的 `WeKnora.exe` 再按上面的环境变量重新启动。需要重编时在仓库根目录执行（必须带 `Edition=standard`）：
+
+```powershell
+$ldflags = "-X github.com/Tencent/WeKnora/internal/handler.Edition=standard -X google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn"
+go build -ldflags $ldflags -o WeKnora.exe ./cmd/server
+```

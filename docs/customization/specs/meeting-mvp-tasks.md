@@ -1,0 +1,178 @@
+# 会议纪要 MVP 开发任务拆解（Implementation Task Breakdown）
+
+> **拆解原则**：严格按依赖自底向上拆分，每个任务聚焦单一职责，改动文件少、边界清晰、可独立验证，适合在 Cursor 中分批执行与逐批回归。  
+> **前置约定**：本阶段仅输出任务计划，**不执行任何代码修改**；正式进入编码前建议先执行 T0（初始化本地 Git 基线）。
+
+---
+
+## 一、任务依赖关系图
+
+```mermaid
+flowchart LR
+    T0["T0: Git 基线建立<br/>(前置保障)"] --> T1["T1: 数据库迁移脚本<br/>(meetings/actions/risks)"]
+    T1 --> T2["T2: 领域实体与接口契约<br/>(types + interfaces)"]
+    T2 --> T3["T3: 仓储层实现与隔离测试<br/>(repository/meeting.go)"]
+    T2 --> T4["T4: AI 结构化抽取引擎<br/>(meeting_extract.go)"]
+    T3 & T4 --> T5["T5: 会议核心服务与异步任务<br/>(meeting.go + task.go)"]
+    T5 --> T6["T6: 知识库归档集成<br/>(meeting_archive.go)"]
+    T5 & T6 --> T7["T7: REST API 与 DI 装配<br/>(handler + router + container)"]
+    T7 --> T8["T8: 前端 API、路由与会议列表页"]
+    T8 --> T9["T9: 前端会议纪要工作台<br/>(双栏审阅/证据高亮/编辑确认/归档)"]
+    T7 & T9 --> T10["T10: 端到端实测与真实模型调优"]
+```
+
+---
+
+## 二、逐项任务详细规格
+
+### T0：建立本地 Git 基线（强烈建议的前置运维任务）
+- **任务名称**：初始化本地 Git 仓库并创建安全基线提交（或由用户确认跳过）
+- **具体修改文件**：无业务代码改动（核对 `.gitignore` 确保排除 `.env`、`.env.lite`、`.local-data/`、`.local-deps/`、`WeKnora*.exe`）
+- **前置依赖**：无
+- **输入 / 输出**：输入为当前工作区；输出为干净的基线 commit 与开发分支 `feat/meeting-mvp`
+- **完成标准**：`git status` 干净，敏感文件未被追踪
+- **测试方法**：`git status` 与 `git log -1` 检查
+- **是否影响原有功能**：否
+
+---
+
+### T1：数据库迁移脚本（PostgreSQL + 可选 SQLite）
+- **任务名称**：编写 `meetings`、`meeting_action_items`、`meeting_risks` 三表迁移脚本
+- **具体修改文件**：
+  - 新增 `migrations/versioned/000139_meetings_mvp.up.sql`
+  - 新增 `migrations/versioned/000139_meetings_mvp.down.sql`
+  - （可选，待用户确认是否维护 Lite）新增 `migrations/sqlite/000054_meetings_mvp.up.sql` / `.down.sql`
+- **前置依赖**：T0
+- **输入 / 输出**：输入为 `meeting-mvp-database.md` DDL 规格；输出为可幂等执行的版本化迁移 SQL
+- **完成标准**：重启后端自动迁移后 `schema_migrations.version = 139, dirty = false`，三张表及全部索引创建成功；执行 down 再 up 可干净回滚重建
+- **测试方法**：启动验证迁移日志 + `psql` 检查 `\d meetings` / `\d meeting_action_items` / `\d meeting_risks`
+- **是否影响原有功能**：否（仅追加新表，不修改任何既有表）
+
+---
+
+### T2：领域实体、接口契约与审计/任务常量定义
+- **任务名称**：定义会议域 GORM 结构体、状态枚举、仓储/服务接口及异步任务/审计常量
+- **具体修改文件**：
+  - 新增 `internal/types/meeting.go`
+  - 新增 `internal/types/interfaces/meeting.go`
+  - 修改 `internal/types/task.go`（追加 `TypeMeetingExtract`、`MeetingExtractPayload` 与队列注册）
+  - 修改 `internal/types/audit_log.go`（追加 `AuditActionMeeting*` 常量）
+- **前置依赖**：T1
+- **输入 / 输出**：输入为数据库与 API 规格；输出为可编译的 Go 类型与接口契约
+- **完成标准**：`go build ./internal/types/...` 编译通过；`types.QueueForTaskType(types.TypeMeetingExtract)` 返回 `QueueSummary`
+- **测试方法**：`go test ./internal/types/...`（补充队列映射单测）
+- **是否影响原有功能**：极低（仅追加常量与队列注册项，不改既有队列定义）
+
+---
+
+### T3：会议仓储层实现与多租户事务测试
+- **任务名称**：实现 `MeetingRepository`（CRUD、分页统计、子表事务替换、多租户隔离）
+- **具体修改文件**：
+  - 新增 `internal/application/repository/meeting.go`
+  - 新增 `internal/application/repository/meeting_test.go`
+- **前置依赖**：T2
+- **输入 / 输出**：输入为 `interfaces.MeetingRepository`；输出为 GORM 持久化实现与单测
+- **完成标准**：支持分页筛选（不返回大字段）、详情加载有序子项、原子替换 AI 生成子项、状态与 `generation_version` 条件更新、严格按 `tenant_id` 隔离
+- **测试方法**：`go test ./internal/application/repository -run TestMeeting -v`（覆盖跨租户不可见、软删除、事务回滚）
+- **是否影响原有功能**：否（纯新增文件）
+
+---
+
+### T4：AI 结构化抽取与校验引擎（复用 `ModelService`）
+- **任务名称**：实现会议转写行号预处理、Prompt 拼装、Map-Reduce 超长分段、JSON Schema 校验、截断检测与纠偏重试
+- **具体修改文件**：
+  - 新增 `internal/application/service/meeting_extract.go`
+  - 新增 `internal/application/service/meeting_extract_test.go`
+- **前置依赖**：T2
+- **输入 / 输出**：输入为 `Meeting`（含 `meeting_date`、`participants`、`raw_transcript`）+ `interfaces.ModelService`；输出为校验归一化后的结构化结果或明确错误
+- **完成标准**：完全覆盖 TC-01 ~ TC-08 的纯逻辑单测（相对时间换算、未分配/未指定零编造、冲突标记、截断 `RepairJSONDetail` 拒绝静默落库、单次纠偏重试、超长分段合并）
+- **测试方法**：`go test ./internal/application/service -run TestMeetingExtract -v`（使用 Mock `chat.Chat`）
+- **是否影响原有功能**：否（纯新增文件，仅只读调用 `ModelService` 与 `tools.RepairJSONDetail`）
+
+---
+
+### T5：会议核心业务服务、状态机与 Asynq 异步任务接入
+- **任务名称**：实现 `MeetingService` 核心编排、状态机、防重复提交、审计日志及 Asynq 消费者注册
+- **具体修改文件**：
+  - 新增 `internal/application/service/meeting.go`
+  - 新增 `internal/application/service/meeting_test.go`
+  - 修改 `internal/router/task.go`（在 `AsynqTaskParams` 注入并注册 `TypeMeetingExtract` 与死信回调）
+- **前置依赖**：T3、T4
+- **输入 / 输出**：输入为仓储与抽取引擎；输出为完整会议业务服务（不含知识库归档细节）及异步消费闭环
+- **完成标准**：通过状态机单测（`draft → generating → generated → confirmed`、`unconfirm`、重复提交 `409`、死信自动置 `failed`）、审计日志写入验证
+- **测试方法**：`go test ./internal/application/service -run TestMeetingService -v`
+- **是否影响原有功能**：极低（仅在 `router/task.go` 增加 1 个 Handler 注册与死信列表条目）
+
+---
+
+### T6：知识库归档集成（复用 `KnowledgeService` 与 `KnowledgeTagService`）
+- **任务名称**：实现已确认会议的规范 Markdown 渲染、标签自动挂载、自定义元数据写入与失败幂等恢复
+- **具体修改文件**：
+  - 新增 `internal/application/service/meeting_archive.go`
+  - 新增 `internal/application/service/meeting_archive_test.go`
+- **前置依赖**：T5
+- **输入 / 输出**：输入为已确认 `Meeting` + `targetKBID` + `KnowledgeService` + `KnowledgeTagService`；输出为 `archived_knowledge_id` 及双向元数据关联
+- **完成标准**：满足 TC-10（未确认返回 `409`）、TC-12（归档失败保留 `confirmed` 且重试幂等更新不产生重复文档）、正确生成 `project:`/`customer:`/`department:` 标签与 `CustomMetadata`
+- **测试方法**：`go test ./internal/application/service -run TestMeetingArchive -v`
+- **是否影响原有功能**：否（零改动 `knowledge*.go`，纯通过公开接口调用）
+
+---
+
+### T7：REST Handler、路由鉴权与 DI 容器装配
+- **任务名称**：实现 `MeetingHandler`、注册 `/api/v1/meetings` 路由与 RBAC 守卫、完成 `dig` 容器装配并重编后端
+- **具体修改文件**：
+  - 新增 `internal/handler/meeting.go`
+  - 新增 `internal/handler/meeting_test.go`
+  - 新增 `internal/router/routes_meeting.go`
+  - 修改 `internal/router/router.go`（注入 `MeetingHandler` 并调用 `RegisterMeetingRoutes`）
+  - 修改 `internal/container/container.go`（`Provide` Repository / Service / Handler）
+- **前置依赖**：T5、T6
+- **输入 / 输出**：输入为 `MeetingService`；输出为全部 15 个可访问的 REST API
+- **完成标准**：`go build`（带 `Edition=standard`）编译通过；Handler 测试与 `curl` 冒烟覆盖全部接口、RBAC 角色与多租户 `404` 隔离（TC-11、TC-14）
+- **测试方法**：`go test ./internal/handler -run TestMeeting -v` + 本机 HTTP 接口冒烟测试
+- **是否影响原有功能**：极低（仅追加路由组与 DI Provide，现有全部路由不动）
+
+---
+
+### T8：前端 API 封装、路由导航与会议列表页
+- **任务名称**：实现前端 `meeting.ts` API 模块、类型定义、侧边栏入口、多语言文案与会议列表/新建页
+- **具体修改文件**：
+  - 新增 `frontend/src/api/meeting.ts`
+  - 新增 `frontend/src/views/meeting/MeetingList.vue`
+  - 新增 `frontend/src/views/meeting/CreateMeetingDialog.vue`
+  - 修改 `frontend/src/router/index.ts`（在 `/platform` 下新增 `meetingList` 与 `meetingDetail`）
+  - 修改 `frontend/src/components/menu.vue`（新增「会议纪要」导航项）
+  - 修改 `frontend/src/i18n/locales/`（补充中英文菜单与页面文案）
+- **前置依赖**：T7
+- **输入 / 输出**：输入为 `meeting-mvp-api.md`；输出为可浏览、筛选、新建、删除会议的前端页面
+- **完成标准**：`npm run type-check` 通过；可在左侧菜单进入「会议纪要」并完成新建与多维筛选
+- **测试方法**：`cd frontend && npm run type-check && npx tsx --test` + 浏览器冒烟验证
+- **是否影响原有功能**：极低（仅在侧边栏与路由追加入口）
+
+---
+
+### T9：前端会议纪要工作台（审阅、证据高亮、编辑、确认与归档）
+- **任务名称**：实现左右双栏会议工作台，打通异步轮询、原文行号高亮、纪要/待办/风险编辑、确认门禁与知识库归档弹窗
+- **具体修改文件**：
+  - 新增 `frontend/src/views/meeting/MeetingWorkbench.vue`
+  - 新增 `frontend/src/views/meeting/components/TranscriptViewer.vue`（支持行号与证据高亮滚动）
+  - 新增 `frontend/src/views/meeting/components/MinutesSection.vue`
+  - 新增 `frontend/src/views/meeting/components/ActionItemTable.vue`
+  - 新增 `frontend/src/views/meeting/components/RiskDisputeList.vue`
+  - 新增 `frontend/src/views/meeting/components/ArchiveKnowledgeModal.vue`
+- **前置依赖**：T8
+- **输入 / 输出**：输入为会议详情 API 与现有知识库列表 API（`frontend/src/api/knowledge-base/`）；输出为完整交互工作台
+- **完成标准**：覆盖全部交互状态（`draft`/`generating` 轮询/`failed` 重试/`generated` 编辑/未分配提示/`confirmed` 解锁归档/`archived` 跳转知识库/归档失败重试），`npm run type-check` 与 `npm run build` 通过
+- **测试方法**：前端组件/状态单测 + 浏览器全流程走查
+- **是否影响原有功能**：否（纯新增页面与子组件）
+
+---
+
+### T10：真实模型联调、端到端验收与文档回写
+- **任务名称**：基于 `meeting-mvp-test-plan.md` 执行 TC-01 ~ TC-14 完整验收，对比 `tencent/Hy4-preview` 与 `deepseek-chat` 的抽取质量并微调 Prompt
+- **具体修改文件**：按实测结果仅微调 `meeting_extract.go` Prompt 或默认值；更新验收结论记录
+- **前置依赖**：T9
+- **输入 / 输出**：输入为 14 个验收用例与真实运行环境；输出为可交付的会议纪要 MVP 验收报告
+- **完成标准**：TC-01 ~ TC-14 全部通过，归档后的会议纪要可在 WeKnora 对话页通过自然语言准确召回并引用溯源
+- **测试方法**：按 `meeting-mvp-test-plan.md` 逐项验证并保留测试结果
+- **是否影响原有功能**：否
