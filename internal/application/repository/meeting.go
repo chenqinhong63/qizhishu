@@ -874,6 +874,56 @@ func (r *meetingRepository) UpdateActionItem(ctx context.Context, item *types.Me
 	})
 }
 
+// UpdateActionItemProgress changes only the execution status of an action item.
+// Unlike every other child write it is allowed while the meeting is confirmed
+// or archived (API contract 3.6: progress tracking must not require withdrawing
+// the confirmation); only a generating meeting is refused, because the worker
+// is about to replace all of its action items.
+func (r *meetingRepository) UpdateActionItemProgress(
+	ctx context.Context,
+	tenantID uint64,
+	meetingID, itemID string,
+	status types.MeetingActionStatus,
+) error {
+	if tenantID == 0 || meetingID == "" || itemID == "" {
+		return fmt.Errorf("%w: tenant, meeting and action item ids are required", types.ErrMeetingInvalidInput)
+	}
+	if !status.IsValid() {
+		return fmt.Errorf("%w: unknown action item status %q", types.ErrMeetingInvalidInput, status)
+	}
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// A no-op write on the meeting row serialises this update with the
+		// state transitions (generate, confirm, delete) the same way
+		// withEditableMeeting does, without touching updated_at: progress is
+		// not an edit of the confirmed minutes.
+		res := tx.Model(&types.Meeting{}).
+			Where("tenant_id = ? AND id = ? AND status <> ?", tenantID, meetingID, string(types.MeetingStatusGenerating)).
+			UpdateColumn("updated_at", gorm.Expr("updated_at"))
+		if res.Error != nil {
+			return fmt.Errorf("lock meeting: %w", res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return explainMiss(tx, tenantID, meetingID, nil)
+		}
+		// is_edited is set so that regenerating after an unconfirm cannot
+		// silently discard recorded progress.
+		res = tx.Model(&types.MeetingActionItem{}).
+			Where("tenant_id = ? AND meeting_id = ? AND id = ?", tenantID, meetingID, itemID).
+			Updates(map[string]any{
+				"status":     string(status),
+				"is_edited":  true,
+				"updated_at": r.now(),
+			})
+		if res.Error != nil {
+			return fmt.Errorf("update action item progress: %w", res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return types.ErrMeetingActionItemNotFound
+		}
+		return nil
+	})
+}
+
 func (r *meetingRepository) DeleteActionItem(ctx context.Context, tenantID uint64, meetingID, itemID string) error {
 	return r.withEditableMeeting(ctx, tenantID, meetingID, func(tx *gorm.DB) error {
 		res := tx.Where("tenant_id = ? AND meeting_id = ? AND id = ?", tenantID, meetingID, itemID).

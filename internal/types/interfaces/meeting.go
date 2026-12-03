@@ -123,6 +123,11 @@ type MeetingRepository interface {
 	CreateActionItem(ctx context.Context, item *types.MeetingActionItem) error
 	UpdateActionItem(ctx context.Context, item *types.MeetingActionItem) error
 	DeleteActionItem(ctx context.Context, tenantID uint64, meetingID, itemID string) error
+	// UpdateActionItemProgress changes only the execution status of one action
+	// item and marks it edited. It is the single child write that is allowed
+	// while the meeting is confirmed or archived; a generating meeting yields
+	// ErrMeetingInvalidState, a missing item ErrMeetingActionItemNotFound.
+	UpdateActionItemProgress(ctx context.Context, tenantID uint64, meetingID, itemID string, status types.MeetingActionStatus) error
 
 	// Risks, disputes and open questions. A SortOrder of 0 on create means
 	// "append" (max + 1).

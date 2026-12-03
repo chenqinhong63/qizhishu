@@ -1079,6 +1079,51 @@ func TestMeetingRepository_ActionItemCRUD(t *testing.T) {
 	})
 }
 
+func TestMeetingRepository_UpdateActionItemProgress(t *testing.T) {
+	onMeetingDBs(t, func(e *meetingTestEnv) {
+		m := e.newMeeting("进度更新")
+		other := e.newMeeting("另一场会")
+		item := e.newAction(m.ID, "写接口文档")
+		otherItem := e.newAction(other.ID, "别的会议的待办")
+
+		// Allowed in every state except generating, locked or not.
+		for _, status := range []types.MeetingStatus{
+			types.MeetingStatusDraft, types.MeetingStatusGenerated, types.MeetingStatusFailed,
+			types.MeetingStatusConfirmed, types.MeetingStatusArchived,
+		} {
+			e.setStatus(m.ID, status, types.MeetingArchiveNotArchived)
+			before := e.get(m.ID)
+			require.NoError(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, m.ID, item.ID, types.MeetingActionInProgress), string(status))
+			got, err := e.repo.GetActionItem(e.ctx, e.tenant, m.ID, item.ID)
+			require.NoError(t, err)
+			assert.Equal(t, types.MeetingActionInProgress, got.Status, string(status))
+			assert.True(t, got.IsEdited, "progress counts as a human edit: %s", status)
+			after := e.get(m.ID)
+			assert.Equal(t, status, after.Status, "progress never moves the meeting state")
+			assert.True(t, before.UpdatedAt.Equal(after.UpdatedAt), "progress is not an edit of the minutes: %s", status)
+		}
+
+		// A generating meeting is about to lose all its action items.
+		e.setStatus(m.ID, types.MeetingStatusGenerating, types.MeetingArchiveNotArchived)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, m.ID, item.ID, types.MeetingActionDone), types.ErrMeetingInvalidState)
+		got, err := e.repo.GetActionItem(e.ctx, e.tenant, m.ID, item.ID)
+		require.NoError(t, err)
+		assert.Equal(t, types.MeetingActionInProgress, got.Status, "the rejected write changed nothing")
+
+		// Scope: item of another meeting, other tenant, unknown ids, bad status.
+		e.setStatus(m.ID, types.MeetingStatusConfirmed, types.MeetingArchiveNotArchived)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, m.ID, otherItem.ID, types.MeetingActionDone), types.ErrMeetingActionItemNotFound)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.other, m.ID, item.ID, types.MeetingActionDone), types.ErrMeetingNotFound)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, "no-such-meeting", item.ID, types.MeetingActionDone), types.ErrMeetingNotFound)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, m.ID, "no-such-item", types.MeetingActionDone), types.ErrMeetingActionItemNotFound)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, e.tenant, m.ID, item.ID, "bogus"), types.ErrMeetingInvalidInput)
+		assert.ErrorIs(t, e.repo.UpdateActionItemProgress(e.ctx, 0, m.ID, item.ID, types.MeetingActionDone), types.ErrMeetingInvalidInput)
+
+		// Every other child write stays locked on the confirmed meeting.
+		assert.ErrorIs(t, e.repo.UpdateActionItem(e.ctx, got), types.ErrMeetingInvalidState)
+	})
+}
+
 func TestMeetingRepository_RiskCRUD(t *testing.T) {
 	onMeetingDBs(t, func(e *meetingTestEnv) {
 		m := e.newMeeting("风险 CRUD")
