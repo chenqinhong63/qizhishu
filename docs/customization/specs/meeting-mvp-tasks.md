@@ -59,6 +59,13 @@ flowchart LR
   - 新增 `internal/types/interfaces/meeting.go`
   - 修改 `internal/types/task.go`（追加 `TypeMeetingExtract`、`MeetingExtractPayload` 与队列注册）
   - 修改 `internal/types/audit_log.go`（追加 `AuditActionMeeting*` 常量）
+  - 修改 `internal/types/audit_log_test.go`、`task_queue_test.go`（登记新常量与队列映射）
+  - 新增 `internal/types/meeting_test.go`、`internal/database/meeting_model_test.go`（枚举/状态机/DateOnly/JSON 列/DTO 校验；模型↔真实表结构逐列比对与读写往返，SQLite 常驻、PostgreSQL 由 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 开关）
+- **设计决定（实现中确认）**：
+  - 会议无「是否被人工编辑」字段，由 `MeetingRepository.HasManualEdits` 依据子表 `item_source` / `is_edited` 动态判断，不改表结构。
+  - 无 `archive_started_at`，归档卡死判定复用 `updated_at` + `MeetingArchiveStaleAfter`（10 分钟），与生成卡死判定对称。
+  - `due_date` 使用自定义 `DateOnly`（JSON 为 `YYYY-MM-DD`，库内保持 DATE）。
+  - 验证命令使用 `go build ./internal/... ./cmd/server`，不要用 `go build ./...`（会编译 `cmd/desktop` 并下载 Wails 依赖）。
 - **前置依赖**：T1
 - **输入 / 输出**：输入为数据库与 API 规格；输出为可编译的 Go 类型与接口契约
 - **完成标准**：`go build ./internal/types/...` 编译通过；`types.QueueForTaskType(types.TypeMeetingExtract)` 返回 `QueueSummary`
