@@ -79,6 +79,16 @@ flowchart LR
 - **具体修改文件**：
   - 新增 `internal/application/repository/meeting.go`
   - 新增 `internal/application/repository/meeting_test.go`
+- **设计决定（实现中确认）**：
+  - 所有状态流转都是**单条带来源状态条件的 UPDATE**（或以写语句开头的事务），不先读后写；PostgreSQL 下该写语句即会议行锁，SQLite(WAL) 下即写锁，避免读后升级写的 `SQLITE_BUSY_SNAPSHOT`。
+  - 子表增删改要求会议处于可编辑状态（`CanEditContent`），检查与写入在同一事务内并串行于会议行，因此编辑不可能插进 `confirm` / `generate` 之间。
+  - `UnconfirmMeeting` 会把 `archive_status` 复位为 `not_archived`（保留 `archived_kb_id` / `archived_knowledge_id`），并在归档进行中（未超时）返回 `ErrMeetingArchiving`，保证 `CompleteArchive` 不会落到已取消确认的会议上。
+  - 列表计数：`unassigned_action_count` = `assignee_status <> 'assigned'`（含 `ambiguous`）；`risk_count` = `meeting_risks` 全部类型。排序 `meeting_date, created_at, id` 全部倒序。
+  - 关键词按字面匹配（转义 `%` `_` `\`），大小写不敏感，同时匹配标题与摘要。
+  - `SetGenerationTaskID` 须在入队**之前**调用（task id 是确定的），否则 worker 抢先完成会返回 `ErrMeetingStaleGeneration`（T5 遵守）。
+  - 所有参与比较的时间一律写入并比较 UTC。
+  - 测试在真实迁移后的库上运行：SQLite 常驻，PostgreSQL 由 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 开关（一次性库）。
+  - 已知与本任务无关的既有失败：`TestSandboxAllocationOnTheMigratedSQLiteSchema` 在 Windows 上因测试未关闭 SQLite 句柄导致临时目录清理失败（未改动上游测试）。
 - **前置依赖**：T2
 - **输入 / 输出**：输入为 `interfaces.MeetingRepository`；输出为 GORM 持久化实现与单测
 - **完成标准**：支持分页筛选（不返回大字段）、详情加载有序子项、原子替换 AI 生成子项、状态与 `generation_version` 条件更新、严格按 `tenant_id` 隔离
