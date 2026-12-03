@@ -43,6 +43,17 @@ func TestAuditAction_DotNamespaceConvention(t *testing.T) {
 		AuditActionSystemQueueTaskRunNow,
 		AuditActionSystemQueueTaskCancelled,
 		AuditActionSystemQueueArchivedPurged,
+		// Meeting namespace
+		AuditActionMeetingCreated,
+		AuditActionMeetingUpdated,
+		AuditActionMeetingDeleted,
+		AuditActionMeetingGenerationRequested,
+		AuditActionMeetingGenerated,
+		AuditActionMeetingGenerationFailed,
+		AuditActionMeetingConfirmed,
+		AuditActionMeetingUnconfirmed,
+		AuditActionMeetingArchived,
+		AuditActionMeetingArchiveFailed,
 	}
 	for _, a := range all {
 		s := string(a)
@@ -131,6 +142,44 @@ func TestAuditAction_NoCollisionsAcrossNamespaces(t *testing.T) {
 	register("AuditActionSystemQueueTaskRunNow", AuditActionSystemQueueTaskRunNow)
 	register("AuditActionSystemQueueTaskCancelled", AuditActionSystemQueueTaskCancelled)
 	register("AuditActionSystemQueueArchivedPurged", AuditActionSystemQueueArchivedPurged)
+	register("AuditActionMeetingCreated", AuditActionMeetingCreated)
+	register("AuditActionMeetingUpdated", AuditActionMeetingUpdated)
+	register("AuditActionMeetingDeleted", AuditActionMeetingDeleted)
+	register("AuditActionMeetingGenerationRequested", AuditActionMeetingGenerationRequested)
+	register("AuditActionMeetingGenerated", AuditActionMeetingGenerated)
+	register("AuditActionMeetingGenerationFailed", AuditActionMeetingGenerationFailed)
+	register("AuditActionMeetingConfirmed", AuditActionMeetingConfirmed)
+	register("AuditActionMeetingUnconfirmed", AuditActionMeetingUnconfirmed)
+	register("AuditActionMeetingArchived", AuditActionMeetingArchived)
+	register("AuditActionMeetingArchiveFailed", AuditActionMeetingArchiveFailed)
+}
+
+// TestAuditAction_MeetingWireValues pins the exact wire strings and the shared
+// "meeting." prefix of the meeting actions. Audit-log readers filter on the
+// prefix and match on the strings; changing them is a breaking change.
+func TestAuditAction_MeetingWireValues(t *testing.T) {
+	cases := []struct {
+		constant AuditAction
+		wire     string
+	}{
+		{AuditActionMeetingCreated, "meeting.created"},
+		{AuditActionMeetingUpdated, "meeting.updated"},
+		{AuditActionMeetingDeleted, "meeting.deleted"},
+		{AuditActionMeetingGenerationRequested, "meeting.generation_requested"},
+		{AuditActionMeetingGenerated, "meeting.generated"},
+		{AuditActionMeetingGenerationFailed, "meeting.generation_failed"},
+		{AuditActionMeetingConfirmed, "meeting.confirmed"},
+		{AuditActionMeetingUnconfirmed, "meeting.unconfirmed"},
+		{AuditActionMeetingArchived, "meeting.archived"},
+		{AuditActionMeetingArchiveFailed, "meeting.archive_failed"},
+	}
+	for _, c := range cases {
+		assert.Equal(t, c.wire, string(c.constant))
+		assert.True(t, strings.HasPrefix(string(c.constant), "meeting."))
+		// audit_logs.action is VARCHAR(64).
+		assert.LessOrEqual(t, len(c.wire), 64)
+	}
+	assert.Equal(t, "meeting", AuditScopeTypeMeeting)
 }
 
 // TestAuditAction_SystemNamespacePrefix pins the system.* actions

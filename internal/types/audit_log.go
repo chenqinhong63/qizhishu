@@ -199,6 +199,20 @@ const (
 	AuditActionFAQImportStarted   AuditAction = "faq.import_started"
 	AuditActionFAQImportCompleted AuditAction = "faq.import_completed"
 	AuditActionFAQImportFailed    AuditAction = "faq.import_failed"
+
+	// Meeting assistant actions. These rows use scope_type=meeting (see
+	// AuditScopeTypeMeeting) and scope_id=<meeting id>. Details carry ids,
+	// status transitions and counts only - never transcript or minutes text.
+	AuditActionMeetingCreated             AuditAction = "meeting.created"
+	AuditActionMeetingUpdated             AuditAction = "meeting.updated"
+	AuditActionMeetingDeleted             AuditAction = "meeting.deleted"
+	AuditActionMeetingGenerationRequested AuditAction = "meeting.generation_requested"
+	AuditActionMeetingGenerated           AuditAction = "meeting.generated"
+	AuditActionMeetingGenerationFailed    AuditAction = "meeting.generation_failed"
+	AuditActionMeetingConfirmed           AuditAction = "meeting.confirmed"
+	AuditActionMeetingUnconfirmed         AuditAction = "meeting.unconfirmed"
+	AuditActionMeetingArchived            AuditAction = "meeting.archived"
+	AuditActionMeetingArchiveFailed       AuditAction = "meeting.archive_failed"
 )
 
 // AuditOutcome separates asynchronous acceptance from terminal business

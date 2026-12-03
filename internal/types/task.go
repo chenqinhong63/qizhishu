@@ -74,6 +74,9 @@ var queueDefinitions = []QueueDefinition{
 	}},
 	{Name: QueueSummary, Pool: WorkerPoolEnrichment, Weight: 2, SharedWeight: 2, TaskTypes: []string{
 		TypeSummaryGeneration, TypeDataTableSummary, TypeKnowledgeAutoTag, TypeKnowledgeBaseProfile,
+		// Meeting extraction is a background LLM call nobody blocks on, so it
+		// shares the enrichment pool instead of getting a queue of its own.
+		TypeMeetingExtract,
 	}},
 	{Name: QueueMultimodal, Pool: WorkerPoolEnrichment, Weight: 1, SharedWeight: 1, TaskTypes: []string{TypeImageMultimodal}},
 	{Name: QueueGraph, Pool: WorkerPoolEnrichment, Weight: 1, SharedWeight: 1, TaskTypes: []string{TypeChunkExtract}},
@@ -256,7 +259,25 @@ const (
 	TypeTemporaryDocumentProcess = "temporary_document:process" // 会话临时文档解析任务
 	// TypeMemoryExtract 长期记忆抽取任务（会话轮次防抖后异步执行）
 	TypeMemoryExtract = "memory:extract"
+	// TypeMeetingExtract 会议纪要结构化抽取任务（转写文本 -> 纪要/待办/风险）
+	TypeMeetingExtract = "meeting:extract"
 )
+
+// MeetingExtractPayload carries everything the meeting extraction worker needs.
+// Scope (tenant) and the generation_version fence travel in the payload for the
+// same reason as MemoryExtractPayload: asynq and the Lite executor start from a
+// bare context. The worker applies its result only while the meeting is still
+// generating at GenerationVersion, so a stale or retried task can never
+// overwrite a newer generation.
+type MeetingExtractPayload struct {
+	TracingContext
+	TenantID          uint64 `json:"tenant_id"`
+	MeetingID         string `json:"meeting_id"`
+	GenerationVersion int    `json:"generation_version"`
+	ModelID           string `json:"model_id"`
+	RequestedBy       string `json:"requested_by,omitempty"`
+	Language          string `json:"language,omitempty"`
+}
 
 // MemoryExtractPayload carries everything the background distillation task
 // needs. Scope (tenant + subject) travels in the payload rather than being

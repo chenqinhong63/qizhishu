@@ -86,6 +86,7 @@ func TestEveryAsynqTaskTypeHasADeclaredQueue(t *testing.T) {
 		TypeImageMultimodal, TypeKnowledgePostProcess, TypeKnowledgeAutoTag, TypeKnowledgeBaseProfile,
 		TypeManualProcess,
 		TypeDataSourceSync, TypeWikiIngest, TypeWikiFinalize, TypeTemporaryDocumentProcess,
+		TypeMeetingExtract,
 	}
 	for _, taskType := range taskTypes {
 		if _, ok := QueueForTaskType(taskType); !ok {
@@ -104,6 +105,22 @@ func TestKnowledgeAutoTagUsesEnrichmentPool(t *testing.T) {
 	}
 	if QueueWeightsForPool(WorkerPoolEnrichment)[queue] <= 0 {
 		t.Fatalf("automatic tagging queue must be consumed by the enrichment pool")
+	}
+}
+
+func TestMeetingExtractUsesEnrichmentPool(t *testing.T) {
+	queue, ok := QueueForTaskType(TypeMeetingExtract)
+	if !ok || queue != QueueSummary {
+		t.Fatalf("meeting extraction must use %q, got %q", QueueSummary, queue)
+	}
+	if QueueWeightsForPool(WorkerPoolCore)[queue] != 0 || QueueWeightsForPool(WorkerPoolPostProcess)[queue] != 0 {
+		t.Fatalf("meeting extraction must not consume core or post-process capacity")
+	}
+	if QueueWeightsForPool(WorkerPoolEnrichment)[queue] <= 0 {
+		t.Fatalf("meeting extraction queue must be consumed by the enrichment pool")
+	}
+	if QueueWeightsForSharedPool()[queue] <= 0 {
+		t.Fatalf("meeting extraction queue must be eligible for shared burst capacity")
 	}
 }
 
