@@ -143,7 +143,7 @@ flowchart LR
   - **已确认/已归档时只允许改待办执行进度（API 3.6 的明文要求）**：T3 的仓储把所有子表写入都锁在「可编辑」状态，无法满足，因此新增 `UpdateActionItemProgress`——仅 generating 拒绝，不动会议 `updated_at`，并置 `is_edited=true`（避免之后重新生成悄悄丢掉进度）。已在 SQLite 与 PostgreSQL 上验证。
   - **已知限制：同一会议并发 PUT 为后写覆盖**。仓储一次写全部内容列，MVP 表没有行版本号；前端同一时刻只编辑一场会议，暂不处理。
   - **Router 依赖用 `optional:"true"` 注入 `MeetingService`**：T7 之前容器没有提供它，worker 仍能正常启动；提供之后自动注册处理器。
-  - **T6 衔接**：`NewMeetingService` 暂返回 `*meetingService`（还缺 `ArchiveMeeting`）；`meeting_test.go` 里的 `msArchiveless` 编译期断言保证其余方法签名与 `interfaces.MeetingService` 一致，T6 加入 `ArchiveMeeting` 后删除该断言并让构造函数返回接口。
+  - **T6 衔接（已完成）**：`ArchiveMeeting` 已在 T6 加入，`msArchiveless` 断言已删除，`NewMeetingService` 现返回 `interfaces.MeetingService`（测试用 `newMeetingService` 取具体类型）。
   - **T7 注意**：所有会议接口的「仅本人创建 / 管理员」鉴权在 handler 层完成（`RequireOwnershipOrRole` 需要先 `GetMeeting` 取 `created_by`）；service 只做租户隔离。
 - **验证**：`go test ./internal/application/service -run TestMeetingService`（SQLite 真实迁移 + 真实仓储，仅模型/队列/审计为假）、`go test ./internal/router -run "TestMeetingExtractHandler|TestMeetingDeadLetterFailer|TestCombineDeadLetterCallbacks"`、`go test ./internal/application/repository -run TestMeetingRepository`（设置 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 时同时跑 PostgreSQL）。
 - **前置依赖**：T3、T4
@@ -157,13 +157,28 @@ flowchart LR
 ### T6：知识库归档集成（复用 `KnowledgeService` 与 `KnowledgeTagService`）
 - **任务名称**：实现已确认会议的规范 Markdown 渲染、标签自动挂载、自定义元数据写入与失败幂等恢复
 - **具体修改文件**：
-  - 新增 `internal/application/service/meeting_archive.go`
+  - 新增 `internal/application/service/meeting_archive.go`（`ArchiveMeeting` 编排）、`meeting_archive_markdown.go`（`RenderMeetingMarkdown`）
   - 新增 `internal/application/service/meeting_archive_test.go`
+  - 修改 `internal/application/service/meeting.go`（构造函数增加 KB/Knowledge/Tag 三个依赖并返回接口）、`meeting_test.go`
+  - 修改 `internal/application/repository/meeting.go` + `internal/types/interfaces/meeting.go`（新增 `SetArchiveTarget`）与 `meeting_test.go`（双方言测试）
+  - 修改 `internal/types/meeting.go`（新增 `MeetingKnowledgeChannel`、`MeetingKnowledgeSourceType`、`MeetingTag*` 常量）
 - **前置依赖**：T5
 - **输入 / 输出**：输入为已确认 `Meeting` + `targetKBID` + `KnowledgeService` + `KnowledgeTagService`；输出为 `archived_knowledge_id` 及双向元数据关联
 - **完成标准**：满足 TC-10（未确认返回 `409`）、TC-12（归档失败保留 `confirmed` 且重试幂等更新不产生重复文档）、正确生成 `project:`/`customer:`/`department:` 标签与 `CustomMetadata`
-- **测试方法**：`go test ./internal/application/service -run TestMeetingArchive -v`
-- **是否影响原有功能**：否（零改动 `knowledge*.go`，纯通过公开接口调用）
+- **设计决定（实现中确认）**：
+  - **调用顺序已验证（解决架构文档的「待验证点」）**：新建文档先以 `draft` 创建 → `UpdateKnowledge` 写 `CustomMetadata` → （如有）`MoveKnowledgeToFolder` → `UpdateManualKnowledge(publish)` 触发索引。读源码确认：`CreateKnowledgeFromManual(publish)` 会立即入队 `TypeManualProcess`，而 `UpdateKnowledge` 是整行回写，异步任务运行后再写会有覆盖风险；`UpdateManualKnowledge` 的 payload 不带标签，所以更新路径用 `SetKnowledgeTags`。
+  - **幂等靠「文档一创建就记 ID」**：新增 `SetArchiveTarget`（仅在 `confirmed + archiving` 时写 `archived_kb_id/archived_knowledge_id`，同时刷新 `updated_at` 作心跳）。任何阶段失败、进程中途崩溃、或编辑后重新归档，都会更新同一篇文档；只有原文档已被删除/不在目标 KB/不是手工文档时才新建。记录 ID 本身失败时，会尽力删除刚建的草稿，避免留下无法定位的孤儿。
+  - **门禁先于一切**：先读会议并判断状态（未确认 `409`，不探测 KB、不建标签、不建文档），再校验 KB，最后才 `BeginArchive` 抢占。KB 不存在/他租户 → `404`（两者同一话术，不泄露存在性）；类型非 `document` → `400`；无写权限 → `403`。这些是调用方错误，**不会**把会议标成归档失败。
+  - **KB 写权限由 HTTP 层解析、service 强制校验**：项目约定写权限是 `access.KBAccess` 解析后放进 ctx 的 grant。service 不自己铸造 grant，只用 `access.RequireKBWrite` 校验，缺失即 `403`（fail closed）。**T7 的 handler 必须**对请求体里的 `knowledge_base_id` 做 `resolveHandlerKBAccessFor(..., OrgRoleEditor)`，并用 `grant.Context(ctx)` 调 service。`GetKnowledgeBaseByID` 仓储查询不按租户过滤，所以 service 另行校验 `kb.TenantID == 当前租户`；**本期不支持归档到他租户共享进来的 KB**（会议、标签、文档会跨两个空间）。
+  - **失败处理**：任一阶段失败 → `FailArchive` 记录「归档到知识库失败（阶段）：原因」，`status` 保持 `confirmed`；失败写入用脱离取消的 ctx（请求被取消时也要离开 `archiving`）。审计 `meeting.archived`/`meeting.archive_failed` 只记 ID、数量、阶段，不含纪要正文。
+  - **重复归档语义**：`archived` 状态不能直接再归档（`409`），需「撤销确认 → 修改 → 再确认」后归档，更新同一篇文档（比 API 文档里「已归档更新」更严，与状态机一致）。换到另一个 KB 归档会在新 KB 新建文档，旧文档保留（是否删除由人决定），审计里记 `previous_knowledge_id`。
+  - **标签**：固定顺序 `type:会议纪要`、`project:`、`customer:`、`department:`、用户额外标签，去重去空。再次归档时，受管标签（上述前四类）按会议当前值替换，人工在文档上加的标签与额外标签保留。`FindOrCreateTagByName` 并发创建冲突（`409`）重试一次。
+  - **文档标题** = `会议标题（YYYY-MM-DD）`，便于周期性会议在列表与引用卡片里区分；`channel = meeting`；`custom_metadata` 含 `source_type=meeting_minutes`、`meeting_id`、`meeting_date`，以及非空的 `project/customer/department/confirmed_by`（满足 `UpdateKnowledge` 的 20 字段 / 64 字节键 / 1000 字节值限制）。
+  - **Markdown 渲染确定性且结构固定**（`RenderMeetingMarkdown`）：七个固定章节，空章节写「暂无」，未分配责任人明确写「待分配」；列表/表格里的自由文本压成单行并转义 `|`，标题去掉 `#`，避免人工文字破坏结构。`CreateKnowledgeFromManual` 内部还会再做 `CleanMarkdown`/`ValidateInput`。
+  - **文件夹**：`folder_path` 在发布前通过 `MoveKnowledgeToFolder` 设置（它自带规范化）；为空则不移动，再次归档时也不会把人工挪过的文档搬回去。
+  - **未覆盖（留给 T10 真实联调）**：本任务用假的 Knowledge/Tag/KB 服务验证调用顺序与状态机；真实 `knowledgeService` 的分块、向量化与对话命中（TC-13）在 T10 用真实服务验证。
+- **测试方法**：`go test ./internal/application/service -run "TestMeetingArchive|TestRenderMeetingMarkdown" -v`；`go test ./internal/application/repository -run TestMeetingRepository`（设置 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 时同时跑 PostgreSQL）
+- **是否影响原有功能**：否（零改动 `knowledge*.go`，纯通过公开接口调用；会议仓储仅新增一个方法）
 
 ---
 
