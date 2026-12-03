@@ -48,6 +48,9 @@ var versionedSQLiteTables = []string{
 	"session_sandbox_assignments",
 	"sandbox_user_machines",
 	"credential_vault_items",
+	"meetings",             // 000054
+	"meeting_action_items", // 000054
+	"meeting_risks",        // 000054
 }
 
 // versionedSQLiteColumns maps each existing table to the columns that the
@@ -89,7 +92,7 @@ var versionedSQLiteColumns = map[string][]string{
 	}, // 000028
 }
 
-const expectedSQLiteMigrationVersion = 53
+const expectedSQLiteMigrationVersion = 54
 
 func TestSQLiteMigrationsCreateVersionedSchema(t *testing.T) {
 	repoRoot := sqliteRepoRoot(t)
@@ -283,6 +286,77 @@ func TestSQLiteSandboxAllocationMigrationRollsBack(t *testing.T) {
 	require.True(t, sqliteTableExists(t, sqlDB, "session_sandbox_assignments"))
 	require.True(t, sqliteTableExists(t, sqlDB, "sandbox_user_machines"))
 	require.True(t, sqliteIndexExists(t, sqlDB, "idx_session_sandbox_assignments_live_machine"))
+}
+
+// The meetings migration must come back off cleanly: all three tables and
+// their indexes disappear, and applying it again restores them.
+func TestSQLiteMeetingsMigrationRollsBack(t *testing.T) {
+	repoRoot := sqliteRepoRoot(t)
+	chdirAndRestore(t, repoRoot)
+
+	dbPath := filepath.Join(t.TempDir(), "meetings-down.db")
+	require.NoError(t, RunMigrationsWithOptions("sqlite3://unused", MigrationOptions{SQLiteDBPath: dbPath}))
+
+	meetingTables := []string{"meetings", "meeting_action_items", "meeting_risks"}
+	meetingIndexes := []string{
+		"idx_meetings_tenant_created",
+		"idx_meetings_tenant_status",
+		"idx_meetings_tenant_date",
+		"idx_meetings_tenant_dims",
+		"idx_meetings_archived_knowledge",
+		"idx_meetings_deleted_at",
+		"idx_meeting_actions_meeting",
+		"idx_meeting_actions_status",
+		"idx_meeting_actions_assignee",
+		"idx_meeting_actions_deleted_at",
+		"idx_meeting_risks_meeting_kind",
+		"idx_meeting_risks_status",
+		"idx_meeting_risks_deleted_at",
+	}
+
+	db := openSQLiteDB(t, dbPath)
+	version, dirty := sqliteMigrationState(t, db)
+	require.Equal(t, expectedSQLiteMigrationVersion, version)
+	require.False(t, dirty)
+	for _, table := range meetingTables {
+		require.Truef(t, sqliteTableExists(t, db, table), "up must create %s", table)
+	}
+	for _, index := range meetingIndexes {
+		require.Truef(t, sqliteIndexExists(t, db, index), "up must create index %s", index)
+	}
+	require.NoError(t, db.Close())
+
+	sqlDB, err := sql.Open("sqlite3", dbPath)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	driver, err := sqlite3migrate.WithInstance(sqlDB, &sqlite3migrate.Config{})
+	require.NoError(t, err)
+	m, err := migrate.NewWithDatabaseInstance("file://migrations/sqlite", "sqlite3", driver)
+	require.NoError(t, err)
+	t.Cleanup(func() { _, _ = m.Close() })
+
+	// Target the meetings migration even when newer migrations exist.
+	require.NoError(t, m.Migrate(53))
+	version, dirty = sqliteMigrationState(t, sqlDB)
+	require.Equal(t, 53, version)
+	require.False(t, dirty)
+	for _, table := range meetingTables {
+		require.Falsef(t, sqliteTableExists(t, sqlDB, table), "down must drop %s", table)
+	}
+	for _, index := range meetingIndexes {
+		require.Falsef(t, sqliteIndexExists(t, sqlDB, index), "down must drop index %s", index)
+	}
+
+	require.NoError(t, m.Migrate(54))
+	version, dirty = sqliteMigrationState(t, sqlDB)
+	require.Equal(t, 54, version)
+	require.False(t, dirty)
+	for _, table := range meetingTables {
+		require.Truef(t, sqliteTableExists(t, sqlDB, table), "re-up must restore %s", table)
+	}
+	for _, index := range meetingIndexes {
+		require.Truef(t, sqliteIndexExists(t, sqlDB, index), "re-up must restore index %s", index)
+	}
 }
 
 func sqliteRepoRoot(t *testing.T) string {
