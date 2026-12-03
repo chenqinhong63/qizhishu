@@ -41,7 +41,9 @@ flowchart LR
 - **具体修改文件**：
   - 新增 `migrations/versioned/000139_meetings_mvp.up.sql`
   - 新增 `migrations/versioned/000139_meetings_mvp.down.sql`
-  - （可选，待用户确认是否维护 Lite）新增 `migrations/sqlite/000054_meetings_mvp.up.sql` / `.down.sql`
+  - 新增 `migrations/sqlite/000054_meetings_mvp.up.sql` / `.down.sql`（已确认必须维护，遵循上游「版本化表必须有 SQLite 对应表」约定）
+  - 修改 `internal/database/migration_sqlite_versioned_schema_test.go`（登记 3 张表、`expectedSQLiteMigrationVersion` 53→54、新增回滚测试）
+  - 修改 `internal/database/migration_versions_test.go`、`migration_source_test.go`（`filepath.ToSlash`，修复 Windows 下 `file://` URL 解析失败，Linux 行为不变）
 - **前置依赖**：T0
 - **输入 / 输出**：输入为 `meeting-mvp-database.md` DDL 规格；输出为可幂等执行的版本化迁移 SQL
 - **完成标准**：重启后端自动迁移后 `schema_migrations.version = 139, dirty = false`，三张表及全部索引创建成功；执行 down 再 up 可干净回滚重建

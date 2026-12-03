@@ -230,4 +230,5 @@ erDiagram
 4. **知识库归档阶段（`confirmed` → `archived`）**：通过 `archived_kb_id` 与 `archived_knowledge_id` 建立双向逻辑关联（`knowledges.custom_metadata` 同时写 `meeting_id`），**不使用数据库级联删除**——即便删除知识库文档，会议记录依然完好；反之删除会议记录默认仅软删除会议业务表（前端可提示是否一并保留知识库已沉淀文档）。
 5. **迁移文件规范**（遵循 `internal/database/migration.go`）：
    - PostgreSQL 迁移文件：`migrations/versioned/000139_meetings_mvp.up.sql` 与 `000139_meetings_mvp.down.sql`，使用 `CREATE TABLE IF NOT EXISTS` 与 `CREATE INDEX IF NOT EXISTS` 保证幂等可重入；
-   - SQLite 迁移文件（若项目保留 Lite 支持）：`migrations/sqlite/000054_meetings_mvp.up.sql`（将 `JSONB` 映射为 `TEXT`，`TIMESTAMPTZ` 映射为 `DATETIME`，`DATE` 映射为 `TEXT`）。
+   - SQLite 迁移文件（**必须维护**，上游约定每张版本化表都要有 SQLite 对应表，见 `internal/database/migration_sqlite_versioned_schema_test.go` 的 `versionedSQLiteTables`）：`migrations/sqlite/000054_meetings_mvp.up.sql` / `.down.sql`。类型映射：`JSONB` → `TEXT`，`TIMESTAMPTZ` → `DATETIME`，布尔默认值 `FALSE` → `0`，**`DATE` 保持 `DATE`**（go-sqlite3 会按声明类型解析为 `time.Time`，已实测 `meeting_date` 读写与 `NULL` 的 `due_date` 正常，从而同一个 Go 模型可同时兼容 PostgreSQL 与 SQLite；此处与初版规格「DATE 映射为 TEXT」不同，以本条为准）。
+   - 联动测试（已落地）：`versionedSQLiteTables` 登记 `meetings`、`meeting_action_items`、`meeting_risks`，`expectedSQLiteMigrationVersion` 由 53 升至 54，并新增 `TestSQLiteMeetingsMigrationRollsBack` 校验 down/re-up 与 13 个索引。
