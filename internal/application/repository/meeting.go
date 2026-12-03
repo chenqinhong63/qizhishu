@@ -690,6 +690,35 @@ func (r *meetingRepository) BeginArchive(
 	return claimed, nil
 }
 
+func (r *meetingRepository) SetArchiveTarget(
+	ctx context.Context,
+	tenantID uint64,
+	id, kbID, knowledgeID string,
+) error {
+	if tenantID == 0 || id == "" || kbID == "" || knowledgeID == "" {
+		return fmt.Errorf("%w: tenant, meeting, knowledge base and knowledge ids are required",
+			types.ErrMeetingInvalidInput)
+	}
+	// updated_at doubles as the heartbeat of a running archive (see
+	// types.MeetingArchiveStaleAfter), so recording progress also keeps a slow
+	// run from being taken over.
+	res := r.db.WithContext(ctx).Model(&types.Meeting{}).
+		Where("tenant_id = ? AND id = ? AND status = ? AND archive_status = ?",
+			tenantID, id, string(types.MeetingStatusConfirmed), string(types.MeetingArchiveArchiving)).
+		Updates(map[string]any{
+			"archived_kb_id":        kbID,
+			"archived_knowledge_id": knowledgeID,
+			"updated_at":            r.now(),
+		})
+	if res.Error != nil {
+		return fmt.Errorf("set archive target: %w", res.Error)
+	}
+	if res.RowsAffected == 0 {
+		return r.explainMiss(ctx, tenantID, id, nil)
+	}
+	return nil
+}
+
 func (r *meetingRepository) CompleteArchive(ctx context.Context, c *types.MeetingArchiveCompletion) error {
 	if c == nil || c.TenantID == 0 || c.MeetingID == "" {
 		return fmt.Errorf("%w: tenant and meeting id are required", types.ErrMeetingInvalidInput)

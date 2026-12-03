@@ -930,6 +930,58 @@ func TestMeetingRepository_ConcurrentBeginArchiveHasOneWinner(t *testing.T) {
 	})
 }
 
+func TestMeetingRepository_SetArchiveTarget(t *testing.T) {
+	onMeetingDBs(t, func(e *meetingTestEnv) {
+		m := e.newMeeting("记录归档目标")
+		past := time.Now().UTC().Add(-time.Hour)
+
+		// Only a running archive may record a target.
+		for _, status := range []types.MeetingStatus{
+			types.MeetingStatusDraft, types.MeetingStatusGenerated, types.MeetingStatusArchived,
+		} {
+			e.setStatus(m.ID, status, types.MeetingArchiveNotArchived)
+			assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, e.tenant, m.ID, "kb-1", "know-1"),
+				types.ErrMeetingInvalidState, string(status))
+		}
+		e.setStatus(m.ID, types.MeetingStatusConfirmed, types.MeetingArchiveNotArchived)
+		assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, e.tenant, m.ID, "kb-1", "know-1"),
+			types.ErrMeetingInvalidState, "confirmed but not archiving")
+		assert.Empty(t, e.get(m.ID).ArchivedKnowledgeID)
+
+		// Bad arguments never reach the database.
+		assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, e.tenant, m.ID, "", "know-1"), types.ErrMeetingInvalidInput)
+		assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, e.tenant, m.ID, "kb-1", ""), types.ErrMeetingInvalidInput)
+		assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, 0, m.ID, "kb-1", "know-1"), types.ErrMeetingInvalidInput)
+
+		// While archiving the target is recorded, the state is untouched and
+		// updated_at moves forward (the heartbeat).
+		_, err := e.repo.BeginArchive(e.ctx, e.tenant, m.ID, "u1", past)
+		require.NoError(t, err)
+		require.NoError(t, e.db.Model(&types.Meeting{}).Where("id = ?", m.ID).
+			UpdateColumn("updated_at", past).Error)
+		require.NoError(t, e.repo.SetArchiveTarget(e.ctx, e.tenant, m.ID, "kb-1", "know-1"))
+		got := e.get(m.ID)
+		assert.Equal(t, types.MeetingStatusConfirmed, got.Status)
+		assert.Equal(t, types.MeetingArchiveArchiving, got.ArchiveStatus)
+		assert.Equal(t, "kb-1", got.ArchivedKBID)
+		assert.Equal(t, "know-1", got.ArchivedKnowledgeID)
+		assert.True(t, got.UpdatedAt.After(past.Add(30*time.Minute)), "updated_at is refreshed: %v", got.UpdatedAt)
+
+		// The target survives a failed run, so the retry updates the same document.
+		require.NoError(t, e.repo.FailArchive(e.ctx, e.tenant, m.ID, "boom"))
+		got = e.get(m.ID)
+		assert.Equal(t, types.MeetingArchiveFailed, got.ArchiveStatus)
+		assert.Equal(t, "know-1", got.ArchivedKnowledgeID)
+		retry, err := e.repo.BeginArchive(e.ctx, e.tenant, m.ID, "u1", past)
+		require.NoError(t, err)
+		assert.Equal(t, "know-1", retry.ArchivedKnowledgeID)
+
+		// Another tenant behaves as if the meeting did not exist.
+		assert.ErrorIs(t, e.repo.SetArchiveTarget(e.ctx, e.tenant+1, m.ID, "kb-x", "know-x"), types.ErrMeetingNotFound)
+		assert.Equal(t, "know-1", e.get(m.ID).ArchivedKnowledgeID)
+	})
+}
+
 func TestMeetingRepository_HasManualEdits(t *testing.T) {
 	onMeetingDBs(t, func(e *meetingTestEnv) {
 		m := e.newMeeting("人工修改检测")

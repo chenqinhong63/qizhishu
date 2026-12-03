@@ -242,6 +242,18 @@ const (
 	// AuditScopeTypeMeeting is the audit_logs.scope_type of every meeting.*
 	// action; scope_id is the meeting id.
 	AuditScopeTypeMeeting = "meeting"
+
+	// MeetingKnowledgeChannel is the knowledges.channel of an archived meeting
+	// document, MeetingKnowledgeSourceType its custom_metadata.source_type.
+	MeetingKnowledgeChannel    = "meeting"
+	MeetingKnowledgeSourceType = "meeting_minutes"
+
+	// Tag names an archive attaches to the knowledge document. The type tag is
+	// fixed; the dimension prefixes are followed by the meeting's own value.
+	MeetingTagType           = "type:会议纪要"
+	MeetingTagProjectPrefix  = "project:"
+	MeetingTagCustomerPrefix = "customer:"
+	MeetingTagDeptPrefix     = "department:"
 )
 
 // ---------------------------------------------------------------------------

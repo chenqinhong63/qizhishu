@@ -204,7 +204,9 @@ func newMSEnv(t *testing.T) *msEnv {
 			{ID: "embed-1", Type: types.ModelTypeEmbedding, Status: types.ModelStatusActive, IsDefault: true},
 		},
 	}
-	e.svc = NewMeetingService(e.repo, e.models, e.enq, e.audit)
+	// The archive collaborators stay nil here; meeting_archive_test.go wires
+	// fakes for them.
+	e.svc = newMeetingService(e.repo, e.models, e.enq, e.audit, nil, nil, nil)
 	e.svc.now = func() time.Time { return e.clock }
 	return e
 }
@@ -1318,14 +1320,3 @@ func TestMeetingService_DetailNeverExposesRawAIOutputButItIsStored(t *testing.T)
 }
 
 func msPtr[T any](v T) *T { return &v }
-
-// msArchiveless completes meetingService with the one method meeting_archive.go
-// will add, so a compile error here means a signature drifted from
-// interfaces.MeetingService. Remove it when ArchiveMeeting exists.
-type msArchiveless struct{ *meetingService }
-
-func (msArchiveless) ArchiveMeeting(context.Context, string, *types.ArchiveMeetingRequest) (*types.ArchiveMeetingResult, error) {
-	return nil, errors.New("not implemented")
-}
-
-var _ interfaces.MeetingService = msArchiveless{}

@@ -54,8 +54,8 @@ type meetingEngine interface {
 	Extract(ctx context.Context, in *MeetingExtractInput) (*MeetingExtractResult, error)
 }
 
-// meetingService implements interfaces.MeetingService except ArchiveMeeting,
-// which meeting_archive.go adds.
+// meetingService implements interfaces.MeetingService. The archive step lives
+// in meeting_archive.go.
 type meetingService struct {
 	repo     interfaces.MeetingRepository
 	models   interfaces.ModelService
@@ -63,26 +63,54 @@ type meetingService struct {
 	enqueuer interfaces.TaskEnqueuer
 	audit    interfaces.AuditLogService
 	now      func() time.Time
+
+	// Collaborators of the archive step.
+	kbs       interfaces.KnowledgeBaseService
+	knowledge interfaces.KnowledgeService
+	tags      interfaces.KnowledgeTagService
 }
 
 // NewMeetingService wires the meeting service. enqueuer and audit may be nil
 // (Lite without queue, tests); generating then fails loudly, auditing is
-// skipped.
+// skipped. kbs, knowledge and tags carry the archive step; without them
+// ArchiveMeeting answers 503 and nothing else is affected.
 func NewMeetingService(
 	repo interfaces.MeetingRepository,
 	models interfaces.ModelService,
 	enqueuer interfaces.TaskEnqueuer,
 	audit interfaces.AuditLogService,
+	kbs interfaces.KnowledgeBaseService,
+	knowledge interfaces.KnowledgeService,
+	tags interfaces.KnowledgeTagService,
+) interfaces.MeetingService {
+	return newMeetingService(repo, models, enqueuer, audit, kbs, knowledge, tags)
+}
+
+// newMeetingService returns the concrete type so tests can reach the clock and
+// the engine seam.
+func newMeetingService(
+	repo interfaces.MeetingRepository,
+	models interfaces.ModelService,
+	enqueuer interfaces.TaskEnqueuer,
+	audit interfaces.AuditLogService,
+	kbs interfaces.KnowledgeBaseService,
+	knowledge interfaces.KnowledgeService,
+	tags interfaces.KnowledgeTagService,
 ) *meetingService {
 	return &meetingService{
-		repo:     repo,
-		models:   models,
-		engine:   NewMeetingExtractor(models),
-		enqueuer: enqueuer,
-		audit:    audit,
-		now:      time.Now,
+		repo:      repo,
+		models:    models,
+		engine:    NewMeetingExtractor(models),
+		enqueuer:  enqueuer,
+		audit:     audit,
+		now:       time.Now,
+		kbs:       kbs,
+		knowledge: knowledge,
+		tags:      tags,
 	}
 }
+
+var _ interfaces.MeetingService = (*meetingService)(nil)
 
 // IsMeetingTaskPermanent reports whether a RunExtraction error must not be
 // retried.

@@ -102,6 +102,15 @@ type MeetingRepository interface {
 	// ErrMeetingNotConfirmed.
 	BeginArchive(ctx context.Context, tenantID uint64, id, userID string, staleBefore time.Time) (*types.Meeting, error)
 
+	// SetArchiveTarget records the knowledge base and document an archive run
+	// has written to, while the run is still in progress (status confirmed,
+	// archive_status archiving; anything else is ErrMeetingInvalidState or
+	// ErrMeetingNotFound). The service calls it right after creating the
+	// document, so a run that fails or dies afterwards is retried against the
+	// same document instead of creating a second one. It also refreshes
+	// updated_at, the heartbeat of a running archive.
+	SetArchiveTarget(ctx context.Context, tenantID uint64, id, kbID, knowledgeID string) error
+
 	// CompleteArchive records the knowledge document and sets
 	// archive_status = archived and status = archived.
 	CompleteArchive(ctx context.Context, c *types.MeetingArchiveCompletion) error
