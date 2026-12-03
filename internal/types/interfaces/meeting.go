@@ -34,7 +34,10 @@ type MeetingRepository interface {
 
 	// ListMeetings returns one page of the list view plus the unpaged total. It
 	// never loads raw_transcript or raw_ai_output and fills the three counters
-	// with grouped queries, not one query per row.
+	// with grouped queries, not one query per row. UnassignedActionCount counts
+	// action items whose assignee_status is not "assigned" (unassigned and
+	// ambiguous); RiskCount counts every meeting_risks row (risks, disputes and
+	// open questions). Order: meeting_date, created_at, id, all descending.
 	ListMeetings(ctx context.Context, tenantID uint64, filter *types.MeetingListFilter) ([]*types.MeetingListItem, int64, error)
 
 	// UpdateMeetingContent writes title, date, dimensions, participants,
@@ -57,7 +60,10 @@ type MeetingRepository interface {
 	BeginGeneration(ctx context.Context, start *types.MeetingGenerationStart) (*types.Meeting, error)
 
 	// SetGenerationTaskID records the queue task id, only while the meeting is
-	// still generating at version.
+	// still generating at version. The task id is deterministic
+	// (types.MeetingExtractTaskID), so the service should call this BEFORE
+	// enqueueing: a worker that finishes first would otherwise make this call
+	// return ErrMeetingStaleGeneration.
 	SetGenerationTaskID(ctx context.Context, tenantID uint64, id string, version int, taskID string) error
 
 	// ApplyGeneration is the worker's single write. In one transaction it
@@ -81,9 +87,12 @@ type MeetingRepository interface {
 	// ConfirmMeeting moves generated -> confirmed and stamps confirmed_by/at.
 	ConfirmMeeting(ctx context.Context, tenantID uint64, id, userID string, at time.Time) error
 
-	// UnconfirmMeeting moves confirmed or archived -> generated and clears
-	// confirmed_by/at. archived_kb_id and archived_knowledge_id are kept so a
-	// later archive updates the same knowledge document.
+	// UnconfirmMeeting moves confirmed or archived -> generated, clears
+	// confirmed_by/at and resets archive_status to not_archived.
+	// archived_kb_id and archived_knowledge_id are kept so a later archive
+	// updates the same knowledge document. A fresh archive run in progress
+	// yields ErrMeetingArchiving, so CompleteArchive can never land on a
+	// meeting that is no longer confirmed.
 	UnconfirmMeeting(ctx context.Context, tenantID uint64, id, userID string) error
 
 	// BeginArchive moves archive_status to archiving for a confirmed meeting,
@@ -101,6 +110,13 @@ type MeetingRepository interface {
 	// stays confirmed so the user can retry.
 	FailArchive(ctx context.Context, tenantID uint64, id, reason string) error
 
+	// Child writes (create, update, delete of action items and risks) succeed
+	// only while the meeting is editable (types.Meeting.CanEditContent). The
+	// check and the write are serialised on the meeting row, so an edit cannot
+	// slip in between a status change; a locked meeting yields
+	// ErrMeetingInvalidState, a missing one ErrMeetingNotFound. Every child
+	// write also touches the meeting's updated_at.
+	//
 	// Action items. A SortOrder of 0 on create means "append" (max + 1).
 	ListActionItems(ctx context.Context, tenantID uint64, meetingID string) ([]*types.MeetingActionItem, error)
 	GetActionItem(ctx context.Context, tenantID uint64, meetingID, itemID string) (*types.MeetingActionItem, error)
