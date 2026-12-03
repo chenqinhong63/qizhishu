@@ -50,6 +50,9 @@ type AsynqTaskParams struct {
 	MemoryService        interfaces.MemoryService
 	DeadLetterRepo       interfaces.TaskDeadLetterRepository
 	SpanTracker          service.SpanTracker
+	// MeetingService is optional so the worker still starts in a build or test
+	// container that does not provide the meeting feature.
+	MeetingService interfaces.MeetingService `optional:"true"`
 }
 
 // defaultRedisOpTimeout is the previous hard-coded read timeout. The 100ms
@@ -245,7 +248,9 @@ func RunAsynqServer(params AsynqTaskParams) *asynq.ServeMux {
 	// "processing" until housekeeping cron caught it minutes later — the
 	// UI signal users actually see.
 	knowledgeFailer := newDeadLetterKnowledgeFailer(params.KnowledgeService, params.SpanTracker)
-	mux.Use(asynqdl.MiddlewareWithCallback(params.DeadLetterRepo, knowledgeFailer))
+	// The meeting callback does the same for a meeting stuck in "generating".
+	mux.Use(asynqdl.MiddlewareWithCallback(params.DeadLetterRepo,
+		combineDeadLetterCallbacks(knowledgeFailer, newMeetingDeadLetterFailer(params.MeetingService))))
 	mux.Use(asynqdl.RecoverMiddleware())
 
 	// Mark every asynq worker execution as a background task so the chat
@@ -320,6 +325,11 @@ func RunAsynqServer(params AsynqTaskParams) *asynq.ServeMux {
 
 	// Register long-term memory distillation handler
 	mux.HandleFunc(types.TypeMemoryExtract, params.MemoryService.Handle)
+
+	// Register meeting minutes extraction handler
+	if params.MeetingService != nil {
+		mux.HandleFunc(types.TypeMeetingExtract, newMeetingExtractHandler(params.MeetingService))
+	}
 
 	// Run the same mux on every pool. Shared and dedicated servers intentionally
 	// overlap, but Redis dequeue is atomic, so each task still executes once.

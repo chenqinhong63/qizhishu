@@ -266,13 +266,18 @@ type SyncTaskParams struct {
 	WikiIngest           interfaces.TaskHandler `name:"wikiIngest"`
 	TemporaryDocument    interfaces.TemporaryDocumentService
 	MemoryService        interfaces.MemoryService
+	// MeetingService is optional, see AsynqTaskParams.
+	MeetingService interfaces.MeetingService `optional:"true"`
 }
 
 // RegisterSyncHandlers registers all task handlers on the SyncTaskExecutor.
 // Used in Lite mode instead of RunAsynqServer.
 func RegisterSyncHandlers(params SyncTaskParams) {
 	// Same callback the asynq dead-letter middleware runs in standard mode.
-	if failer := newDeadLetterKnowledgeFailer(params.KnowledgeService, params.SpanTracker); failer != nil {
+	if failer := combineDeadLetterCallbacks(
+		newDeadLetterKnowledgeFailer(params.KnowledgeService, params.SpanTracker),
+		newMeetingDeadLetterFailer(params.MeetingService),
+	); failer != nil {
 		params.Executor.SetFinalFailureHook(failer)
 	}
 	params.Executor.RegisterHandler(types.TypeChunkExtract, params.ChunkExtractor.Handle)
@@ -298,5 +303,8 @@ func RegisterSyncHandlers(params SyncTaskParams) {
 	params.Executor.RegisterHandler(types.TypeWikiIngest, params.WikiIngest.Handle)
 	params.Executor.RegisterHandler(types.TypeWikiFinalize, params.WikiIngest.Handle)
 	params.Executor.RegisterHandler(types.TypeMemoryExtract, params.MemoryService.Handle)
+	if params.MeetingService != nil {
+		params.Executor.RegisterHandler(types.TypeMeetingExtract, newMeetingExtractHandler(params.MeetingService))
+	}
 	logger.Infof(context.Background(), "[SyncTask] All task handlers registered (Lite mode, no Redis)")
 }
