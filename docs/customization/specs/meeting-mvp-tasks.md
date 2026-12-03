@@ -100,8 +100,20 @@ flowchart LR
 ### T4：AI 结构化抽取与校验引擎（复用 `ModelService`）
 - **任务名称**：实现会议转写行号预处理、Prompt 拼装、Map-Reduce 超长分段、JSON Schema 校验、截断检测与纠偏重试
 - **具体修改文件**：
-  - 新增 `internal/application/service/meeting_extract.go`
+  - 新增 `internal/application/service/meeting_extract.go`（调用、解析、重试、Map-Reduce、Prompt、Schema）
+  - 新增 `internal/application/service/meeting_extract_normalize.go`（确定性后置校验与落库映射 `ToGenerationResult`）
   - 新增 `internal/application/service/meeting_extract_test.go`
+- **设计决定（实现中确认）**：
+  - 规格里的 `tools.StripThink` 实际函数名为 `tools.StripThinkBlocks`；截断判定为 `RepairJSONDetail` 的 `truncated` 或 `finish_reason == "length"`，满足其一且无法直接解析即视为截断，绝不修补后入库。
+  - 调用参数与项目内既有结构化调用一致：`Thinking=false`、`Temperature=0.1`、首次 `MaxCompletionTokens=4096`、纠偏重试 `8192`（常见托管模型的输出上限，更大会被直接拒绝）。纠偏重试仅 1 次，不回灌残缺输出，只附上具体原因。
+  - 错误分两类：模型调用失败（网络/限流）为普通错误，可由队列重试；`ErrMeetingExtractTruncated` / `ErrMeetingExtractInvalidOutput`（及空文本/超长）是永久错误，T5 应以 `asynq.SkipRetry` 处理。`IsMeetingExtractPermanent` 统一判断。
+  - 责任人再加一道防幻觉：标为 `assigned` 的姓名若既不在转写、也不在参会人名单中，降级为 `ambiguous`（保留原文，不丢信息）并写入 warnings；泛指词降级为 `ambiguous` 并自动补一条「待明确责任人」待确认问题。
+  - 证据行号：合法则保留；越界/倒置则按 `evidence_quote` 子串反查修复，查不到置 0；行号 0 且有引用时也尝试反查；引用里被模型抄进来的 `[L数字]` 标记会被剥掉。
+  - 行号定义：`\r\n`、`\r` 统一为 `\n` 后按 `\n` 切分，行号 = 下标 + 1，空行不进 Prompt 但占号。前端行号视图必须使用同一规则。
+  - Map-Reduce 的 Reduce 步骤失败（非法输出、超大、丢失过半待办、调用失败）时降级为「确定性合并」而不是整单失败，并设置 `Meta.Degraded` 与 warning；各段结果在此之前已逐段校验，不会混入未校验数据。任一 Map 段失败则整单失败。
+  - `raw_ai_output` 存 `{"extraction": 规范化后的纪要, "meta": 调用统计与 warnings}`；T5 判断人工修改时与 `extraction` 比对摘要/讨论/结论。
+  - 超长单行（无换行的粘贴文本）会按 6000 字切片，切片共用同一行号，保证可分段。
+  - 既有 `service` 包测试在 Windows 上有 86 个与本任务无关的失败（TempDir 句柄、沙箱、git 等）；移走本任务文件后基线失败集合完全相同。
 - **前置依赖**：T2
 - **输入 / 输出**：输入为 `Meeting`（含 `meeting_date`、`participants`、`raw_transcript`）+ `interfaces.ModelService`；输出为校验归一化后的结构化结果或明确错误
 - **完成标准**：完全覆盖 TC-01 ~ TC-08 的纯逻辑单测（相对时间换算、未分配/未指定零编造、冲突标记、截断 `RepairJSONDetail` 拒绝静默落库、单次纠偏重试、超长分段合并）
