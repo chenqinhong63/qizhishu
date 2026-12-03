@@ -128,6 +128,24 @@ flowchart LR
   - 新增 `internal/application/service/meeting.go`
   - 新增 `internal/application/service/meeting_test.go`
   - 修改 `internal/router/task.go`（在 `AsynqTaskParams` 注入并注册 `TypeMeetingExtract` 与死信回调）
+  - 新增 `internal/router/meeting_task.go`、`meeting_task_test.go`（asynq 处理器适配、死信回调、回调组合；`sync_task.go` 同步登记，供 Lite 使用）
+  - 修改 `internal/application/repository/meeting.go`、`meeting_test.go`、`internal/types/interfaces/meeting.go`（新增 `UpdateActionItemProgress`）
+- **设计决定（实现中确认）**：
+  - **永久错误的落库在 service 内完成，SkipRetry 在 router 内包装**。原因：asynq 的死信中间件只在「最后一次重试」触发回调，`SkipRetry` 第一次就归档，回调不会触发，所以永久失败必须由 `RunExtraction` 在返回前自己调用 `FailGeneration`；临时错误（限流/网络）不落库，交给队列重试，重试耗尽后由死信回调 `MarkExtractionFailed` 置 `failed`。
+  - **队列参数**：队列取 `QueueForTaskType`（enrichment 池的 summary 队列）；`MaxRetry=2`（每次尝试可能包含多次模型调用，默认 25 次会烧钱）；单次尝试超时 = `MeetingGenerationStaleAfter - 30s`，保证一次运行不可能比「允许他人接管」的时间更长。
+  - **入队顺序**：`BeginGeneration` → `SetGenerationTaskID` → 入队。入队失败立即 `FailGeneration`，会议不会卡在 generating 等超时。
+  - **重复投递幂等**：worker 先核对 `status=generating` 且 `generation_version` 一致，不一致（已完成、被接管、被删除）直接丢弃并返回 nil，不再调用模型；写入时仍由仓储的版本栅栏兜底。
+  - **人工编辑检测**：子表看 `is_edited`/`source=manual`；摘要、讨论、结论没有标记位，与 `raw_ai_output.extraction` 逐项比较；从未生成过的会议只要写了纪要文字也算人工内容。不带 `force_overwrite` 重新生成一律 `409 ErrMeetingHasManualEdits`。
+  - **用户可见的失败原因不含模型原文**（可能夹带转写片段），只给固定中文说明；完整错误进日志。审计 details 只含 id、计数、状态，不含任何转写/纪要文字（测试断言）。
+  - **`raw_ai_output` 不出服务层**：详情接口不返回，仅用于编辑检测。
+  - **确认警告**：未分配 = `assignee_status != assigned` 的待办数；待确认 = `kind=open_question 且 status=open` 的数量；确认前「摘要/讨论/结论/待办/风险全空」返回 400。
+  - **待办联动（API 3.6）**：填姓名自动 `assigned`、清空自动 `unassigned`；`assigned` 必须有姓名，`unassigned` 与姓名互斥（同时显式传入则 400）；`specified` 必须有日期，`unspecified/ambiguous` 不带日期；`due_date` 传 `""` 清空（JSON `null` 与缺省无法区分，故不支持）。
+  - **已确认/已归档时只允许改待办执行进度（API 3.6 的明文要求）**：T3 的仓储把所有子表写入都锁在「可编辑」状态，无法满足，因此新增 `UpdateActionItemProgress`——仅 generating 拒绝，不动会议 `updated_at`，并置 `is_edited=true`（避免之后重新生成悄悄丢掉进度）。已在 SQLite 与 PostgreSQL 上验证。
+  - **已知限制：同一会议并发 PUT 为后写覆盖**。仓储一次写全部内容列，MVP 表没有行版本号；前端同一时刻只编辑一场会议，暂不处理。
+  - **Router 依赖用 `optional:"true"` 注入 `MeetingService`**：T7 之前容器没有提供它，worker 仍能正常启动；提供之后自动注册处理器。
+  - **T6 衔接**：`NewMeetingService` 暂返回 `*meetingService`（还缺 `ArchiveMeeting`）；`meeting_test.go` 里的 `msArchiveless` 编译期断言保证其余方法签名与 `interfaces.MeetingService` 一致，T6 加入 `ArchiveMeeting` 后删除该断言并让构造函数返回接口。
+  - **T7 注意**：所有会议接口的「仅本人创建 / 管理员」鉴权在 handler 层完成（`RequireOwnershipOrRole` 需要先 `GetMeeting` 取 `created_by`）；service 只做租户隔离。
+- **验证**：`go test ./internal/application/service -run TestMeetingService`（SQLite 真实迁移 + 真实仓储，仅模型/队列/审计为假）、`go test ./internal/router -run "TestMeetingExtractHandler|TestMeetingDeadLetterFailer|TestCombineDeadLetterCallbacks"`、`go test ./internal/application/repository -run TestMeetingRepository`（设置 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 时同时跑 PostgreSQL）。
 - **前置依赖**：T3、T4
 - **输入 / 输出**：输入为仓储与抽取引擎；输出为完整会议业务服务（不含知识库归档细节）及异步消费闭环
 - **完成标准**：通过状态机单测（`draft → generating → generated → confirmed`、`unconfirm`、重复提交 `409`、死信自动置 `failed`）、审计日志写入验证
