@@ -459,3 +459,41 @@ export function getWeChatQRCode() {
 export function pollWeChatQRCodeStatus(qrcode: string) {
   return post<{ data: WeChatQRCodeStatus }>('/api/v1/wechat/qrcode/status', { qrcode });
 }
+
+// ===== Feishu / DingTalk scan-to-create-bot =====
+
+export interface ScanRegistrationStart {
+  qr_url: string;
+  device_code: string;
+  interval: number;
+  expires_in: number;
+}
+
+export interface ScanRegistrationStatus<C> {
+  status: 'wait' | 'confirmed' | 'expired' | 'denied' | 'failed';
+  interval?: number;
+  description?: string;
+  credentials?: C;
+}
+
+export function startFeishuRegistration() {
+  return post<{ data: ScanRegistrationStart }>('/api/v1/feishu/registration');
+}
+
+export function pollFeishuRegistration(deviceCode: string) {
+  return post<{ data: ScanRegistrationStatus<{ app_id: string; app_secret: string }> }>(
+    '/api/v1/feishu/registration/status',
+    { device_code: deviceCode },
+  );
+}
+
+export function startDingTalkRegistration() {
+  return post<{ data: ScanRegistrationStart }>('/api/v1/dingtalk/registration');
+}
+
+export function pollDingTalkRegistration(deviceCode: string) {
+  return post<{ data: ScanRegistrationStatus<{ client_id: string; client_secret: string }> }>(
+    '/api/v1/dingtalk/registration/status',
+    { device_code: deviceCode },
+  );
+}

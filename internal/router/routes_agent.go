@@ -338,6 +338,19 @@ func RegisterIMChannelRoutes(r *gin.RouterGroup, imHandler *handler.IMHandler, g
 		wechatGroup.POST("/qrcode", g.Admin(), imHandler.WeChatGetQRCode)
 		wechatGroup.POST("/qrcode/status", g.Admin(), imHandler.WeChatPollQRCodeStatus)
 	}
+
+	// Feishu / DingTalk scan-to-create-app registration — Admin+: a successful
+	// scan creates a bot app in the scanner's account and returns its secret.
+	feishuGroup := g.apiKeyGroup(r.Group("/feishu"), apiKeyManageChannels(apiKeyFullAccess()))
+	{
+		feishuGroup.POST("/registration", g.Admin(), imHandler.FeishuStartRegistration)
+		feishuGroup.POST("/registration/status", g.Admin(), imHandler.FeishuPollRegistration)
+	}
+	dingtalkGroup := g.apiKeyGroup(r.Group("/dingtalk"), apiKeyManageChannels(apiKeyFullAccess()))
+	{
+		dingtalkGroup.POST("/registration", g.Admin(), imHandler.DingTalkStartRegistration)
+		dingtalkGroup.POST("/registration/status", g.Admin(), imHandler.DingTalkPollRegistration)
+	}
 }
 
 // embedChannelIDFromPath extracts the channel id from an /embed/:channelID path.

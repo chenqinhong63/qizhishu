@@ -249,6 +249,56 @@
         <section class="setting-drawer__section im-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionCredentials') }}</h4>
           <div class="drawer-form">
+            <!-- Feishu / DingTalk: scan to create the bot (default for new channels) -->
+            <template v-if="scanPlatform">
+              <div v-if="showScan" class="wechat-qr-section scan-section">
+                <div v-if="scanBound" class="wechat-bound-status">
+                  <t-icon name="check-circle-filled" class="bound-icon" />
+                  <span>{{ $t('agentEditor.im.scanBound') }}</span>
+                  <t-button size="small" variant="outline" theme="default" @click="startScan">
+                    {{ $t('agentEditor.im.scanRebind') }}
+                  </t-button>
+                </div>
+
+                <div v-else-if="scanFlow.status.value === 'idle'" class="wechat-bind-action scan-intro">
+                  <p class="form-desc scan-desc">{{ $t('agentEditor.im.scanDesc', { app: scanApp }) }}</p>
+                  <t-button theme="primary" @click="startScan">
+                    <template #icon><t-icon name="scan" /></template>
+                    {{ $t('agentEditor.im.scanCreate') }}
+                  </t-button>
+                </div>
+
+                <div v-else-if="scanFlow.status.value === 'loading'" class="wechat-bind-action">
+                  <t-loading size="small" />
+                </div>
+
+                <div v-else class="wechat-qr-display">
+                  <div v-if="scanFlow.qrImgUrl.value || scanNeedsRetry" class="qr-container qr-container--large">
+                    <img v-if="scanFlow.qrImgUrl.value" :src="scanFlow.qrImgUrl.value" :alt="scanApp" class="qr-image" />
+                    <div v-if="scanNeedsRetry" class="qr-expired-overlay" @click="startScan">
+                      <t-icon name="refresh" class="refresh-icon" />
+                      <span>{{ scanHint }}</span>
+                    </div>
+                  </div>
+                  <p v-if="!scanNeedsRetry" class="qr-hint">{{ scanHint }}</p>
+                  <t-button v-if="scanFlow.qrContent.value && !scanNeedsRetry" size="small" variant="text" theme="primary"
+                    @click="copyScanLink">
+                    {{ $t('agentEditor.im.scanCopyLink') }}
+                  </t-button>
+                </div>
+
+                <t-button v-if="!scanBound" size="small" variant="text" theme="default" class="scan-switch"
+                  @click="switchToManualEntry">
+                  {{ $t('agentEditor.im.scanManual') }}
+                </t-button>
+              </div>
+
+              <div v-else class="scan-switch-wrap">
+                <t-button size="small" variant="text" theme="primary" class="scan-switch" @click="switchToScanEntry">
+                  {{ $t('agentEditor.im.scanBackToScan') }}
+                </t-button>
+              </div>
+            </template>
             <!-- WeCom credentials -->
             <template v-if="formData.platform === 'wecom'">
               <div class="platform-link-hint">
@@ -304,7 +354,7 @@
             </template>
 
             <!-- Feishu / Lark credentials — same fields, different open platform -->
-            <template v-if="formData.platform === 'feishu' || formData.platform === 'lark'">
+            <template v-if="(formData.platform === 'feishu' || formData.platform === 'lark') && showManualCredentials">
               <div class="platform-link-hint">
                 <a :href="openPlatformConsole.url" target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t(openPlatformConsole.labelKey) }}
@@ -391,7 +441,7 @@
             </template>
 
             <!-- DingTalk credentials -->
-            <template v-if="formData.platform === 'dingtalk'">
+            <template v-if="formData.platform === 'dingtalk' && showManualCredentials">
               <div class="platform-link-hint">
                 <a href="https://open.dingtalk.com/" target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t('agentEditor.im.dingtalkConsole') }}
@@ -596,6 +646,7 @@ import { getApiBaseUrl } from '@/utils/api-base';
 import {
   listIMChannels, createIMChannel, updateIMChannel, deleteIMChannel, toggleIMChannel,
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
+  startFeishuRegistration, pollFeishuRegistration, startDingTalkRegistration, pollDingTalkRegistration,
   type IMChannelOverview, type CustomAgent,
 } from '@/api/agent';
 import { useChatResourcesStore } from '@/stores/chatResources';
@@ -603,6 +654,8 @@ import type { IMChannel } from '@/api/agent';
 import { useAuthStore } from '@/stores/auth';
 import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue';
+import { useScanRegistration, ScanFatalError } from '@/components/imScanRegistration';
+import { renderQrDataUrl } from '@/utils/qrImage';
 import wecomLogo from '@/assets/img/im/wecom.svg';
 import feishuLogo from '@/assets/img/im/feishu.svg';
 import larkLogo from '@/assets/img/im/lark.svg';
@@ -833,10 +886,108 @@ const wechatBound = computed(() => {
     formData.value.credentials.ilink_bot_id;
 });
 
+// ---- Feishu / DingTalk: scan to create the bot app ----
+// On a new channel the default is "scan"; "manual" shows the credential fields
+// for users who already have an app.
+type ScanPlatform = 'feishu' | 'dingtalk';
+const manualEntry = ref(false);
+const scanBound = ref(false);
+const scanLinkCopied = ref(false);
+
+const scanPlatform = computed<ScanPlatform | null>(() => {
+  if (editingChannel.value) return null;
+  const p = formData.value.platform;
+  return p === 'feishu' || p === 'dingtalk' ? p : null;
+});
+const showScan = computed(() => scanPlatform.value !== null && !manualEntry.value);
+// Credential inputs are hidden while the scan flow is the active way to fill them.
+const showManualCredentials = computed(() => !showScan.value);
+
+const scanApp = computed(() => t(`agentEditor.im.${scanPlatform.value ?? 'feishu'}`));
+
+const scanFlow = useScanRegistration({
+  renderQr: renderQrDataUrl,
+  start: async () => {
+    if (scanPlatform.value === 'dingtalk') {
+      const res = await startDingTalkRegistration();
+      return { qrContent: res.data.qr_url, code: res.data.device_code, intervalSec: res.data.interval, expiresInSec: res.data.expires_in };
+    }
+    const res = await startFeishuRegistration();
+    return { qrContent: res.data.qr_url, code: res.data.device_code, intervalSec: res.data.interval, expiresInSec: res.data.expires_in };
+  },
+  poll: async (code) => {
+    try {
+      if (scanPlatform.value === 'dingtalk') {
+        const res = await pollDingTalkRegistration(code);
+        return { status: res.data.status, credentials: res.data.credentials, intervalSec: res.data.interval };
+      }
+      const res = await pollFeishuRegistration(code);
+      return { status: res.data.status, credentials: res.data.credentials, intervalSec: res.data.interval };
+    } catch (e: any) {
+      if (e?.code === 'lark_tenant') throw new ScanFatalError('larkTenant');
+      throw e;
+    }
+  },
+  onConfirmed: (creds) => {
+    formData.value.credentials = { ...formData.value.credentials, ...creds };
+    scanBound.value = true;
+    MessagePlugin.success(t('agentEditor.im.scanBound'));
+  },
+});
+
+const scanHint = computed(() => {
+  switch (scanFlow.status.value) {
+    case 'scaned':
+      return t('agentEditor.im.scanScanned');
+    case 'expired':
+      return t('agentEditor.im.scanExpired');
+    case 'denied':
+      return t('agentEditor.im.scanDenied');
+    case 'failed':
+      return scanFlow.failReason.value === 'larkTenant'
+        ? t('agentEditor.im.scanLarkTenant')
+        : t('agentEditor.im.scanFailed');
+    case 'error':
+      return t('agentEditor.im.scanError', { app: scanApp.value });
+    default:
+      return t('agentEditor.im.scanWaiting', { app: scanApp.value });
+  }
+});
+const scanNeedsRetry = computed(() => ['expired', 'denied', 'failed', 'error'].includes(scanFlow.status.value));
+
+function startScan() {
+  scanBound.value = false;
+  scanLinkCopied.value = false;
+  void scanFlow.begin();
+}
+
+function resetScan() {
+  scanFlow.reset();
+  scanBound.value = false;
+  scanLinkCopied.value = false;
+  manualEntry.value = false;
+}
+
+function switchToManualEntry() {
+  scanFlow.reset();
+  manualEntry.value = true;
+}
+
+function switchToScanEntry() {
+  manualEntry.value = false;
+  formData.value.credentials = defaultCredentials();
+}
+
+async function copyScanLink() {
+  if (!scanFlow.qrContent.value) return;
+  await copyWithToast(scanFlow.qrContent.value, t('agentEditor.im.scanLinkCopied'));
+}
+
 
 function onPlatformChange(val: string | number | boolean) {
   if (editingChannel.value) return;
   formData.value.credentials = defaultCredentials();
+  resetScan();
   stopWeChatPolling();
   wechatQRContent.value = '';
   wechatQRImgUrl.value = '';
@@ -888,8 +1039,8 @@ async function startWeChatBinding() {
     wechatQRCode.value = res.data.qrcode;
     wechatQRStatus.value = 'wait';
 
-    // Generate QR code image via public API (no extra npm dependency needed)
-    wechatQRImgUrl.value = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(res.data.qrcode_url)}`;
+    // Render locally: the QR content carries a login token and must not leave the browser.
+    wechatQRImgUrl.value = await renderQrDataUrl(res.data.qrcode_url);
 
     // Start long-polling for scan status
     startStatusPolling();
@@ -1034,6 +1185,7 @@ function resetForm() {
   editingEnabled.value = true;
   wizardStep.value = 0;
   channelNameTouched.value = false;
+  resetScan();
   stopWeChatPolling();
   wechatQRContent.value = '';
   wechatQRImgUrl.value = '';
@@ -1058,6 +1210,11 @@ async function handleSave() {
     // For WeChat, validate that credentials are bound
     if (formData.value.platform === 'wechat' && !formData.value.credentials.bot_token) {
       MessagePlugin.warning(t('agentEditor.im.wechatScanBind'));
+      return;
+    }
+    // For Feishu / DingTalk created by scanning, the bot must have been created first
+    if (showScan.value && !scanBound.value) {
+      MessagePlugin.warning(t('agentEditor.im.scanMustScan'));
       return;
     }
     if (formData.value.platform === 'yunzhijia') {
@@ -1143,6 +1300,7 @@ watch(filterAgentId, (id) => {
 
 onUnmounted(() => {
   stopWeChatPolling();
+  scanFlow.stop();
 });
 </script>
 
@@ -1471,6 +1629,17 @@ onUnmounted(() => {
     height: 100%;
     object-fit: contain;
   }
+}
+
+// The Feishu app-creation link is long, so its QR code is denser and needs more room.
+.qr-container--large {
+  width: 260px;
+  height: 260px;
+}
+
+.scan-desc {
+  margin: 0 0 12px;
+  text-align: center;
 }
 
 .qr-expired-overlay {
