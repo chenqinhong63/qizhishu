@@ -634,6 +634,31 @@ export default {
       }
     }
   },
+  messageChannels: {
+    title: '消息渠道',
+    subtitle: '把企知枢接到企业微信、个人微信、钉钉、飞书、QQ，同事在聊天软件里发一句话就能得到回答。',
+    stepsTitle: '三步接入',
+    step1: '点下面要接入的聊天软件',
+    step2: '按提示填写机器人信息（个人微信只需扫码）',
+    step3: '保存后，在聊天软件里给机器人发一句话试试',
+    quickTitle: '选择要接入的聊天软件',
+    connect: '去接入',
+    adminOnly: '只有管理员可以添加或修改渠道，你可以查看已有渠道。',
+    names: {
+      wecom: '企业微信',
+      wechat: '个人微信',
+      dingtalk: '钉钉',
+      feishu: '飞书',
+      qqbot: 'QQ',
+    },
+    hints: {
+      wecom: '企业微信智能机器人，同事在企业微信里直接提问',
+      wechat: '个人微信扫码绑定，不需要公网地址',
+      dingtalk: '钉钉机器人（Stream 方式），不需要公网地址',
+      feishu: '飞书自建应用机器人，长连接方式，不需要公网地址',
+      qqbot: 'QQ 开放平台机器人，不需要公网地址',
+    },
+  },
   menu: {
     sessionInProgress: '会话进行中',
     sessionUnread: '有新回复',
@@ -641,6 +666,7 @@ export default {
     agents: '智能体',
     automations: '自动化',
     meetings: '会议纪要',
+    channels: '消息渠道',
     artifacts: '成果文件',
     organizations: '共享空间',
     newChat: '新对话',

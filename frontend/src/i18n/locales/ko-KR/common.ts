@@ -634,6 +634,31 @@ export default {
       }
     }
   },
+  messageChannels: {
+    title: '채팅 연동',
+    subtitle: '企知枢를 WeCom, 개인 WeChat, DingTalk, Feishu, QQ에 연결하면 채팅 앱 안에서 바로 답변을 받을 수 있습니다.',
+    stepsTitle: '3단계로 연결',
+    step1: '아래에서 연결할 채팅 앱 선택',
+    step2: '안내에 따라 봇 정보 입력 (개인 WeChat은 QR 스캔만 하면 됩니다)',
+    step3: '저장한 뒤 채팅 앱에서 봇에게 메시지를 보내 보세요',
+    quickTitle: '연결할 채팅 앱 선택',
+    connect: '연결하기',
+    adminOnly: '채널 추가·수정은 관리자만 할 수 있습니다. 기존 채널은 볼 수 있습니다.',
+    names: {
+      wecom: 'WeCom',
+      wechat: '개인 WeChat',
+      dingtalk: 'DingTalk',
+      feishu: 'Feishu',
+      qqbot: 'QQ',
+    },
+    hints: {
+      wecom: 'WeCom 스마트 봇, WeCom 안에서 바로 질문',
+      wechat: '개인 WeChat은 QR 스캔으로 연결, 공인 주소 불필요',
+      dingtalk: 'DingTalk 봇(Stream 방식), 공인 주소 불필요',
+      feishu: 'Feishu 자체 앱 봇(장기 연결), 공인 주소 불필요',
+      qqbot: 'QQ 오픈 플랫폼 봇, 공인 주소 불필요',
+    },
+  },
   menu: {
     sessionInProgress: '대화 진행 중',
     sessionUnread: '새 답변',
@@ -641,6 +666,7 @@ export default {
     agents: '에이전트',
     automations: '자동화',
     meetings: '회의록',
+    channels: '채팅 연동',
     artifacts: '결과 파일',
     organizations: '공유 공간',
     newChat: '새 대화',

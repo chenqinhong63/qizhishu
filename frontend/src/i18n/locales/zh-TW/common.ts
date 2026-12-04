@@ -634,6 +634,31 @@ export default {
       }
     }
   },
+  messageChannels: {
+    title: '訊息渠道',
+    subtitle: '把企知枢接到企業微信、個人微信、釘釘、飛書、QQ，同事在聊天軟體裡發一句話就能得到回答。',
+    stepsTitle: '三步接入',
+    step1: '點下面要接入的聊天軟體',
+    step2: '依提示填寫機器人資訊（個人微信只需掃碼）',
+    step3: '儲存後，在聊天軟體裡給機器人發一句話試試',
+    quickTitle: '選擇要接入的聊天軟體',
+    connect: '去接入',
+    adminOnly: '只有管理員可以新增或修改渠道，你可以查看已有渠道。',
+    names: {
+      wecom: '企業微信',
+      wechat: '個人微信',
+      dingtalk: '釘釘',
+      feishu: '飛書',
+      qqbot: 'QQ',
+    },
+    hints: {
+      wecom: '企業微信智慧機器人，同事在企業微信裡直接提問',
+      wechat: '個人微信掃碼綁定，不需要公網位址',
+      dingtalk: '釘釘機器人（Stream 方式），不需要公網位址',
+      feishu: '飛書自建應用機器人，長連線方式，不需要公網位址',
+      qqbot: 'QQ 開放平台機器人，不需要公網位址',
+    },
+  },
   menu: {
     sessionInProgress: '會話進行中',
     sessionUnread: '有新回覆',
@@ -641,6 +666,7 @@ export default {
     agents: '智慧代理',
     automations: '自動化',
     meetings: '會議紀要',
+    channels: '訊息渠道',
     artifacts: '成果檔案',
     organizations: '共享空間',
     newChat: '新對話',

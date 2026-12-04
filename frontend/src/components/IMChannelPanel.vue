@@ -637,6 +637,9 @@ const authStore = useAuthStore();
 
 const filterAgentId = defineModel<string>('filterAgentId', { default: '' });
 
+// Optional allow-list of platforms offered when creating a channel. Empty = all.
+const props = withDefaults(defineProps<{ platforms?: IMPlatform[] }>(), { platforms: () => [] });
+
 const agents = ref<CustomAgent[]>([]);
 const agentOptions = computed(() =>
   agents.value.map((agent) => ({ label: agent.name, value: agent.id })),
@@ -669,7 +672,7 @@ const drawerConfirmText = computed(() =>
   wizardStep.value < stepTitles.value.length - 1 ? t('common.next') : t('common.save'),
 );
 
-const platformOptions = computed(() => ([
+const allPlatformOptions = computed(() => ([
   { value: 'wecom' as IMPlatform, label: t('agentEditor.im.wecom'), logo: wecomLogo },
   { value: 'feishu' as IMPlatform, label: t('agentEditor.im.feishu'), logo: feishuLogo },
   { value: 'lark' as IMPlatform, label: t('agentEditor.im.lark'), logo: larkLogo },
@@ -681,6 +684,10 @@ const platformOptions = computed(() => ([
   { value: 'qqbot' as IMPlatform, label: t('agentEditor.im.qqbot'), logo: qqbotLogo },
   { value: 'yunzhijia' as IMPlatform, label: t('agentEditor.im.yunzhijia'), logo: yunzhijiaLogo },
 ]));
+
+const platformOptions = computed(() =>
+  props.platforms.length ? allPlatformOptions.value.filter((item) => props.platforms.includes(item.value)) : allPlatformOptions.value,
+);
 
 const localeOptions = computed(() => ([
   { value: '' as IMLocale, label: t('agentEditor.im.replyLanguageDefault') },
@@ -973,6 +980,15 @@ function openCreate() {
   }
   showCreateDialog.value = true;
 }
+
+// Open the create drawer with a platform already chosen (used by the quick-start tiles).
+function openCreateFor(platform: IMPlatform) {
+  openCreate();
+  formData.value.platform = platform;
+  onPlatformChange(platform);
+}
+
+defineExpose({ openCreateFor });
 
 function openDrawer(channel: IMChannel | IMChannelOverview) {
   void editChannel(channel);
