@@ -205,7 +205,8 @@ export default {
       owner: 'Владелец',
       admin: 'Администратор',
       contributor: 'Участник',
-      viewer: 'Наблюдатель'
+      viewer: 'Наблюдатель',
+      employee: 'Сотрудник'
     },
     columns: {
       member: 'Имя и email',

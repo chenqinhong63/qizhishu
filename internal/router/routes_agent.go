@@ -51,6 +51,12 @@ func RegisterCustomAgentRoutes(r *gin.RouterGroup, agentHandler *handler.CustomA
 		// Copy agent — Contributor+ (copy is owned by the caller)
 		agentsWrite.POST("/:id/copy", g.Contributor(), agentHandler.CopyAgent)
 	}
+	// Agents opened to the employee role (question-answer-only members). A
+	// separate path keeps it clear of the Viewer-floor /agents routes.
+	employee := g.apiKeyGroup(r.Group("/employee"), apiKeyFullAccess())
+	{
+		employee.GET("/agents", g.Employee(), agentHandler.ListEmployeeAgents)
+	}
 	// Registered outside the group to avoid Gin route conflict with /agents/:id/shares in organization routes
 	g.apiKeyRoute(r, http.MethodGet, "/agents/:id/suggested-questions",
 		apiKeyReadAgents(apiKeyManageAgents(apiKeyChat(apiKeyFullAccess()))), g.Viewer(), agentHandler.GetSuggestedQuestions)

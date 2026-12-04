@@ -895,6 +895,17 @@
         </div>
 
         <div class="settings-group">
+          <!-- 开放给员工角色：员工只能问答，运行时服务端会收紧工具与知识范围 -->
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>{{ $t('employee.agentToggle.label') }}</label>
+              <p class="desc">{{ $t('employee.agentToggle.desc') }}</p>
+            </div>
+            <div class="setting-control">
+              <t-switch v-model="formData.config.employee_runnable" />
+            </div>
+          </div>
+
           <!-- 多轮对话开关（仅普通模式：Agent 模式由 EnsureDefaults 强制开启，
                展示可关闭的开关只会被服务端改回去） -->
           <div v-if="!isAgentMode" class="setting-row">
@@ -2971,6 +2982,8 @@ const defaultFormData = {
     // 网络搜索设置
     web_search_enabled: false,
     web_search_max_results: 5,
+    // 是否向员工角色开放
+    employee_runnable: false,
     // 多轮对话设置
     multi_turn_enabled: false,
     history_turns: 5,

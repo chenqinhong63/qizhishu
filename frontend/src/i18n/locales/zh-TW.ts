@@ -8,6 +8,7 @@ import model from './zh-TW/model.ts'
 import settings from './zh-TW/settings.ts'
 import system from './zh-TW/system.ts'
 import meeting from './zh-TW/meeting.ts'
+import employee from './zh-TW/employee.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...meeting,
+  ...employee,
 }

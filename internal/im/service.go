@@ -877,6 +877,7 @@ func NewService(
 	storageResolver interfaces.StorageBackendResolver,
 	resourceCatalog interfaces.ResourceCatalog,
 	kbShareService interfaces.KBShareService,
+	contributionService interfaces.ContributionService,
 ) *Service {
 	// Resolve IM configuration with defaults.
 	workers, maxQueue, maxPerUser, globalMaxWorkers, rlWindow, rlMax := resolveIMConfig(appCfg)
@@ -888,6 +889,10 @@ func NewService(
 	registry.Register(newSearchCommand(sessionService, kbService))
 	registry.Register(newStopCommand())
 	registry.Register(newClearCommand())
+	if contributionService != nil {
+		registry.Register(newContributeCommand(contributionService))
+		registry.Register(newMineCommand(contributionService))
+	}
 
 	instanceID := uuid.New().String()
 	s := &Service{

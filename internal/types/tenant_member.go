@@ -30,6 +30,12 @@ const (
 	// TenantRoleViewer has read-only access to tenant resources and can
 	// run agents that are explicitly marked as runnable by viewers.
 	TenantRoleViewer TenantRole = "viewer"
+	// TenantRoleEmployee is a question-answer-only member: it can chat with
+	// agents that are runnable by low-privilege roles and submit content for
+	// review, and nothing else. It sits below Viewer, so every route that
+	// requires Viewer or above rejects it by default; only the few routes that
+	// explicitly ask for Employee admit it.
+	TenantRoleEmployee TenantRole = "employee"
 )
 
 // tenantRoleLevel maps each role to a numeric level used for hierarchy
@@ -40,9 +46,10 @@ var tenantRoleLevel = map[TenantRole]int{
 	TenantRoleAdmin:       30,
 	TenantRoleContributor: 20,
 	TenantRoleViewer:      10,
+	TenantRoleEmployee:    5,
 }
 
-// IsValid reports whether r is one of the four defined tenant roles.
+// IsValid reports whether r is one of the defined tenant roles.
 func (r TenantRole) IsValid() bool {
 	_, ok := tenantRoleLevel[r]
 	return ok

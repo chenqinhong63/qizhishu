@@ -205,7 +205,8 @@ export default {
       owner: '所有者',
       admin: '管理员',
       contributor: '编辑',
-      viewer: '访客'
+      viewer: '访客',
+      employee: '员工'
     },
     columns: {
       member: '姓名与邮箱',

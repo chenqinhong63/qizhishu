@@ -193,6 +193,13 @@ func newRBACGuards(
 // Role-only guards — pure RequireRole convenience wrappers, named after
 // the matrix entries so route lines stay readable.
 
+// Employee is the floor for the few surfaces a question-answer-only member may
+// use (chat, own sessions, contributions). Routes that require Viewer or above
+// keep rejecting employees, so new routes are closed to them by default.
+func (g *rbacGuards) Employee() gin.HandlerFunc {
+	return middleware.RequireRole(types.TenantRoleEmployee, g.cfg)
+}
+
 func (g *rbacGuards) Viewer() gin.HandlerFunc {
 	return middleware.RequireRole(types.TenantRoleViewer, g.cfg)
 }

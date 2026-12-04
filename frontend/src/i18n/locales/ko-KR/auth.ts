@@ -205,7 +205,8 @@ export default {
       owner: '소유자',
       admin: '관리자',
       contributor: '기여자',
-      viewer: '뷰어'
+      viewer: '뷰어',
+      employee: '직원'
     },
     columns: {
       member: '이름 · 이메일',

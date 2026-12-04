@@ -592,7 +592,8 @@ export default {
       owner: 'オーナー',
       admin: '管理者',
       contributor: '編集者',
-      viewer: '閲覧者'
+      viewer: '閲覧者',
+      employee: '従業員'
     },
     add: {
       button: 'メンバーを招待',

@@ -107,6 +107,7 @@
               <t-select v-model="formData.target_agent_id" :options="agentOptions" filterable
                 :placeholder="$t('integrations.selectAgentPlaceholder')" />
             </div>
+            <p class="form-desc">{{ $t('employee.imAgentHint') }}</p>
           </div>
 
           <div class="form-item">

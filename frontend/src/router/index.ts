@@ -93,6 +93,14 @@ const router = createRouter({
       meta: { requiresInit: true, requiresAuth: true }
     },
     {
+      // Question-and-answer workspace of the employee role. Employees are
+      // sent here instead of the console, whose first requests they may not make.
+      path: "/employee",
+      name: "employeeChat",
+      component: () => import("../views/employee/EmployeeChat.vue"),
+      meta: { requiresInit: true, requiresAuth: true }
+    },
+    {
       path: "/platform",
       name: "Platform",
       redirect: "/platform/knowledge-bases",
@@ -160,6 +168,12 @@ const router = createRouter({
           path: "meetings/:meetingId",
           name: "meetingDetail",
           component: () => import("../views/meeting/MeetingWorkbench.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "contributions",
+          name: "contributionReview",
+          component: () => import("../views/contribution/ContributionReview.vue"),
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
@@ -356,7 +370,11 @@ router.beforeEach(async (to, from, next) => {
   if (to.meta.requiresAuth === false || to.meta.requiresInit === false) {
     // 如果已登录用户访问登录页面，重定向到知识库列表页面
     if (to.path === '/login' && authStore.isLoggedIn) {
-      next(authStore.hasValidTenant ? '/platform/knowledge-bases' : '/onboarding/workspace')
+      next(
+        authStore.hasValidTenant
+          ? authStore.isEmployee ? '/employee' : '/platform/knowledge-bases'
+          : '/onboarding/workspace',
+      )
       return
     }
     next()
@@ -398,6 +416,18 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresTenant !== false && !authStore.hasValidTenant) {
     next('/onboarding/workspace')
+    return
+  }
+
+  // An employee only has the question-and-answer workspace; every other screen
+  // would open with requests the server refuses. UI-only, the server enforces it.
+  if (authStore.isEmployee) {
+    if (to.path.startsWith('/employee')) {
+      // The capability probe below is a console endpoint; skip it.
+      next()
+    } else {
+      next('/employee')
+    }
     return
   }
 

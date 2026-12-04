@@ -592,7 +592,8 @@ export default {
       owner: 'Owner',
       admin: 'Admin',
       contributor: 'Contributor',
-      viewer: 'Viewer'
+      viewer: 'Viewer',
+      employee: 'Employee'
     },
     add: {
       button: 'Add Member',

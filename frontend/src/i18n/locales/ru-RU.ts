@@ -8,6 +8,7 @@ import model from './ru-RU/model.ts'
 import settings from './ru-RU/settings.ts'
 import system from './ru-RU/system.ts'
 import meeting from './ru-RU/meeting.ts'
+import employee from './ru-RU/employee.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...meeting,
+  ...employee,
 }

@@ -48,9 +48,11 @@ var versionedSQLiteTables = []string{
 	"session_sandbox_assignments",
 	"sandbox_user_machines",
 	"credential_vault_items",
-	"meetings",             // 000054
-	"meeting_action_items", // 000054
-	"meeting_risks",        // 000054
+	"meetings",              // 000054
+	"meeting_action_items",  // 000054
+	"meeting_risks",         // 000054
+	"contributions",         // 000055
+	"contribution_settings", // 000055
 }
 
 // versionedSQLiteColumns maps each existing table to the columns that the
@@ -92,7 +94,7 @@ var versionedSQLiteColumns = map[string][]string{
 	}, // 000028
 }
 
-const expectedSQLiteMigrationVersion = 54
+const expectedSQLiteMigrationVersion = 55
 
 func TestSQLiteMigrationsCreateVersionedSchema(t *testing.T) {
 	repoRoot := sqliteRepoRoot(t)

@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import type { DeploymentCapabilityKey } from '@/config/deploymentCapabilities'
 import type { QuestionOrigin } from '@/utils/questionOrigin'
+import { getPendingContributionCount } from '@/api/contribution'
 
 type MenuChild = Record<string, any>
 
@@ -39,6 +40,7 @@ export const useMenuStore = defineStore('menuStore', () => {
     { title: '', titleKey: 'menu.channels', icon: 'channel', path: 'channels' },
     { title: '', titleKey: 'toolbox.title', icon: 'toolbox', path: 'toolbox' },
     { title: '', titleKey: 'menu.organizations', icon: 'organization', path: 'organizations', requiredCapability: 'organizations' },
+    { title: '', titleKey: 'contribution.review.menu', icon: 'contribution', path: 'contributions' },
     { title: '', titleKey: 'menu.settings', icon: 'setting', path: 'settings' },
     { title: '', titleKey: 'menu.logout', icon: 'logout', path: 'logout' }
   ])
@@ -89,12 +91,26 @@ export const useMenuStore = defineStore('menuStore', () => {
       if (item.path === 'organizations' && !authStore.hasRole('admin')) {
         return false
       }
+      // Reviewing employee submissions is an administrator task.
+      if (item.path === 'contributions' && !authStore.hasRole('admin')) {
+        return false
+      }
       if (!deploymentCapabilities.isSupported(item.requiredCapability)) {
         return false
       }
       return true
     })
   })
+
+  // Number of employee submissions waiting for review, shown next to the entry.
+  const pendingContributionCount = ref(0)
+  const refreshPendingContributions = async () => {
+    try {
+      pendingContributionCount.value = await getPendingContributionCount()
+    } catch {
+      pendingContributionCount.value = 0
+    }
+  }
 
   const chatMenuIndex = menuArr.findIndex(item => item.path === 'creatChat')
 
@@ -160,6 +176,8 @@ export const useMenuStore = defineStore('menuStore', () => {
   return {
     menuArr,
     visibleMenuArr,
+    pendingContributionCount,
+    refreshPendingContributions,
     isFirstSession,
     firstQuery,
     firstMentionedItems,

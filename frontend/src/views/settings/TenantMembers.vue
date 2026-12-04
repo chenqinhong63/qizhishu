@@ -677,6 +677,7 @@ const roleOptions = computed(() => [
   { label: t('tenantMember.role.admin'), value: 'admin' },
   { label: t('tenantMember.role.contributor'), value: 'contributor' },
   { label: t('tenantMember.role.viewer'), value: 'viewer' },
+  { label: t('tenantMember.role.employee'), value: 'employee' },
 ])
 
 /** 下拉层须高于邀请浮层（3050）与组织设置全屏遮罩，否则会被压住 */
@@ -691,7 +692,7 @@ const roleSelectPopupProps = {
 // PR 2 enforcement; if a permission moves between roles, update both
 // sides in the same PR.
 type RolePerm = { key: string; has: boolean }
-const roleMatrixOrder: TenantRole[] = ['owner', 'admin', 'contributor', 'viewer']
+const roleMatrixOrder: TenantRole[] = ['owner', 'admin', 'contributor', 'viewer', 'employee']
 const roleMatrix: Record<TenantRole, RolePerm[]> = {
   owner: [
     { key: 'manageMembers', has: true },
@@ -721,6 +722,14 @@ const roleMatrix: Record<TenantRole, RolePerm[]> = {
     { key: 'createOwnKB', has: false },
     { key: 'readAll', has: true },
   ],
+  // Question-answer only: chat with agents the workspace opened to employees.
+  employee: [
+    { key: 'manageMembers', has: false },
+    { key: 'manageTenantConfig', has: false },
+    { key: 'manageInfra', has: false },
+    { key: 'createOwnKB', has: false },
+    { key: 'readAll', has: false },
+  ],
 }
 
 function roleMatrixIcon(role: TenantRole): string {
@@ -731,6 +740,8 @@ function roleMatrixIcon(role: TenantRole): string {
       return 'user-safety'
     case 'contributor':
       return 'edit'
+    case 'employee':
+      return 'chat'
     default:
       return 'browse'
   }
@@ -779,7 +790,7 @@ function roleTagTheme(role: TenantRole): 'primary' | 'warning' | 'success' | 'de
 
 /** 成员表/下拉与权限矩阵共用图标（crown 不在 tdesign-icons-vue-next 中）。 */
 function roleIcon(role: TenantRole | string): string {
-  if (role === 'owner' || role === 'admin' || role === 'contributor' || role === 'viewer') {
+  if (role === 'owner' || role === 'admin' || role === 'contributor' || role === 'viewer' || role === 'employee') {
     return roleMatrixIcon(role as TenantRole)
   }
   return 'user'

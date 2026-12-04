@@ -95,7 +95,7 @@
                         <div class="menu_item-box">
                             <div class="menu_icon" :class="`menu_icon--${item.icon}`">
                                 <img class="icon"
-                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
+                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'contribution' ? contributionIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
                                     alt="">
                             </div>
                             <template v-if="!uiStore.sidebarCollapsed">
@@ -104,6 +104,8 @@
                                     class="menu-pending-badge"
                                     :title="t('organization.settings.pendingJoinRequestsBadge')">{{
                                         orgStore.totalPendingJoinRequestCount }}</span>
+                                <span v-if="item.path === 'contributions' && usemenuStore.pendingContributionCount > 0"
+                                    class="menu-pending-badge">{{ usemenuStore.pendingContributionCount }}</span>
                                 <span v-if="item.path === 'toolbox' && toolboxPreview.length" class="menu-toolbox-stack"
                                     :title="toolboxPreview.map((tool) => tool.key === 'browserconnection' && browserStackStatus
                                         ? `${t(tool.title)} (${t(`localBrowser.${browserStackStatus}`)})` : t(tool.title)).join(' · ')">
@@ -472,6 +474,8 @@ const isMenuItemActive = (itemPath: string): boolean => {
             return currentRoute === 'messageChannels';
         case 'organizations':
             return currentRoute === 'organizationList';
+        case 'contributions':
+            return currentRoute === 'contributionReview';
         case 'creatChat':
             return currentRoute === 'kbCreatChat' || currentRoute === 'globalCreatChat';
         case 'settings':
@@ -498,7 +502,7 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => TOP_MENU_PATHS.has(item.path));
@@ -1112,6 +1116,7 @@ onMounted(async () => {
         ensureSessionInSidebar(initialChatId);
         await syncActiveBucketFromChat(initialChatId);
     }
+    if (authStore.hasRole('admin')) void usemenuStore.refreshPendingContributions();
     // 若组织列表未加载则拉取一次，用于侧栏「待审批」角标
     if (deploymentCapabilities.isSupported('organizations') && orgStore.organizations.length === 0) {
         orgStore.fetchOrganizations();
@@ -1161,6 +1166,7 @@ let automationIcon = ref('automation.svg');
 let meetingIcon = ref('meeting.svg');
 let channelIcon = ref('channel.svg');
 let organizationIcon = ref('organization.svg');
+let contributionIcon = ref('integration.svg');
 let pathPrefix = ref(route.name)
 const getIcon = (path: string) => {
     // 根据当前路由状态更新所有图标
@@ -1184,6 +1190,8 @@ const getIcon = (path: string) => {
     automationIcon.value = route.name === 'automationList' ? 'automation-green.svg' : 'automation.svg';
     meetingIcon.value = route.name === 'meetingList' || route.name === 'meetingDetail' ? 'meeting-green.svg' : 'meeting.svg';
     channelIcon.value = route.name === 'messageChannels' ? 'channel-green.svg' : 'channel.svg';
+
+    contributionIcon.value = route.name === 'contributionReview' ? 'integration-green.svg' : 'integration.svg';
 
     // 组织图标：只在组织页面显示绿色
     organizationIcon.value = organizationsActiveState ? 'organization-green.svg' : 'organization.svg';

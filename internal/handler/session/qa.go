@@ -233,6 +233,14 @@ func (h *Handler) parseQARequest(c *gin.Context, logPrefix string) (*qaRequestCo
 	}
 	request.ReasoningEffort = string(level)
 
+	// Question-answer-only members cannot widen what a run may see or do.
+	callerIsEmployee := isEmployee(types.CallerFromContext(ctx).Role)
+	if callerIsEmployee {
+		if err := sanitizeEmployeeRequest(&request); err != nil {
+			return nil, nil, err
+		}
+	}
+
 	// Validate syntax before session lookup or QA work, preserving the original
 	// query text. KnowledgeQA applies its XSS-pattern check later in the chat
 	// pipeline; AgentQA must allow frontend code in conversation text.
@@ -293,6 +301,13 @@ func (h *Handler) parseQARequest(c *gin.Context, logPrefix string) (*qaRequestCo
 
 	// Get custom agent if agent_id is provided. Backend resolves shared agent from share relation (no client-provided tenant).
 	customAgent, effectiveTenantID, sharedAgentReadOnly := h.resolveAgent(ctx, c, request.AgentID, request.AgentSourceTenantID)
+	if callerIsEmployee {
+		restricted, err := restrictAgentForEmployee(customAgent)
+		if err != nil {
+			return nil, nil, err
+		}
+		customAgent = restricted
+	}
 	if request.AgentSourceTenantID != 0 && customAgent == nil {
 		return nil, nil, errors.NewNotFoundError("Shared agent not found")
 	}

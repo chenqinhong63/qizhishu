@@ -175,6 +175,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(repository.NewChunkRepository))
 	must(container.Provide(repository.NewKnowledgeTagRepository))
 	must(container.Provide(repository.NewMeetingRepository))
+	must(container.Provide(repository.NewContributionRepository))
 	must(container.Provide(repository.NewSessionRepository))
 	must(container.Provide(repository.NewMessageRepository))
 	must(container.Provide(repository.NewMessageSuggestionRepository))
@@ -411,6 +412,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewNotificationService))
 	must(container.Provide(service.NewAutomationService))
 	must(container.Provide(service.NewMeetingService))
+	must(container.Provide(service.NewContributionService))
 	must(container.Provide(service.NewAgentService))
 
 	// Session service (depends on agent service)
@@ -797,6 +799,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewMemoryHandler))
 	must(container.Provide(handler.NewAutomationHandler))
 	must(container.Provide(handler.NewMeetingHandler))
+	must(container.Provide(handler.NewContributionHandler))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))

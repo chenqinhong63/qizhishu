@@ -168,7 +168,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   // hasRole answers "is the current tenant role at least <min>?", used by
   // role-aware UI gating across KB / Agent / settings views. The numeric
-  // ordering (viewer < contributor < admin < owner) mirrors the server-side
+  // ordering (employee < viewer < contributor < admin < owner) mirrors the server-side
   // matrix in middleware/rbac.go so a v-if here lines up with the 403 the
   // backend would return.
   //
@@ -176,14 +176,20 @@ export const useAuthStore = defineStore('auth', () => {
   // localStorage, MUST be treated as UI-rendering-only. Never rely on
   // hasRole() for security decisions; the server is the source of truth.
   const ROLE_LEVEL: Record<string, number> = {
+    employee: 5,
     viewer: 10,
     contributor: 20,
     admin: 30,
     owner: 40,
   }
-  const hasRole = (min: 'viewer' | 'contributor' | 'admin' | 'owner'): boolean => {
+  const hasRole = (min: 'employee' | 'viewer' | 'contributor' | 'admin' | 'owner'): boolean => {
     return (ROLE_LEVEL[currentTenantRole.value] ?? 0) >= ROLE_LEVEL[min]
   }
+
+  // isEmployee marks a question-answer-only member: no knowledge base access,
+  // only the employee chat shell and their own contributions. UI routing only;
+  // the server rejects everything else with 403.
+  const isEmployee = computed(() => currentTenantRole.value === 'employee')
 
   const effectiveTenantId = computed(() => {
     // 如果选择了其他空间，使用选择的空间ID，否则使用用户默认空间ID
@@ -606,6 +612,7 @@ export const useAuthStore = defineStore('auth', () => {
     isSystemAdmin,
     currentTenantRole,
     hasRole,
+    isEmployee,
     effectiveTenantId,
     isLiteMode,
 

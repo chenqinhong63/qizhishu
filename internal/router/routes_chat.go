@@ -29,7 +29,7 @@ func RegisterMessageRoutes(r *gin.RouterGroup, handler *handler.MessageHandler, 
 		historyMessages.GET("/chat-history-stats", g.Viewer(), handler.GetChatHistoryKBStats)
 		messages.With(apiKeyManageTenantSettings(apiKeyFullAccess())).
 			POST("/chat-history-index/clear", g.Admin(), handler.ClearChatHistoryIndex)
-		chatMessages.GET("/:session_id/load", g.Viewer(), handler.LoadMessages)
+		chatMessages.GET("/:session_id/load", g.Employee(), handler.LoadMessages)
 		chatMessages.DELETE("/:session_id/:id", g.Viewer(), handler.DeleteMessage)
 	}
 }
@@ -47,52 +47,56 @@ func RegisterSessionRoutes(
 	suggestionHandler *handler.MessageSuggestionHandler,
 	g *rbacGuards,
 ) {
+	// The group floor is Employee so question-answer-only members can chat.
+	// Everything beyond plain chat (attachments, sandbox, steering, artifacts,
+	// suggestions, fork/rewind) adds an explicit Viewer guard per route.
+	//
 	// Sessions are per-user chat state, not knowledge-base content. The
 	// chat capability lets a scoped key run the full conversation flow
 	// (create/manage its own sessions) without full tenant access.
-	sessions := g.apiKeyGroup(r.Group("/sessions", g.Viewer()), apiKeyChat(apiKeyFullAccess()))
+	sessions := g.apiKeyGroup(r.Group("/sessions", g.Employee()), apiKeyChat(apiKeyFullAccess()))
 	{
 		sessions.POST("", handler.CreateSession)
 		sessions.DELETE("/batch", handler.BatchDeleteSessions)
 		// Chat-box voice input: not session-bound so the new-chat page can dictate
 		// before a session exists. The agent's ASR switch gates it in the handler.
-		sessions.POST("/transcriptions", handler.TranscribeVoiceInput)
+		sessions.POST("/transcriptions", g.Viewer(), handler.TranscribeVoiceInput)
 		sessions.GET("/:id", handler.GetSession)
 		sessions.GET("", handler.GetSessionsByTenant)
 		sessions.PUT("/:id", handler.UpdateSession)
-		sessions.GET("/:id/host-approval-mode", handler.GetHostApprovalMode)
-		sessions.PUT("/:id/host-approval-mode", handler.SetHostApprovalMode)
+		sessions.GET("/:id/host-approval-mode", g.Viewer(), handler.GetHostApprovalMode)
+		sessions.PUT("/:id/host-approval-mode", g.Viewer(), handler.SetHostApprovalMode)
 		sessions.DELETE("/:id", handler.DeleteSession)
-		sessions.DELETE("/:id/messages", handler.ClearSessionMessages)
+		sessions.DELETE("/:id/messages", g.Viewer(), handler.ClearSessionMessages)
 		sessions.POST("/:session_id/generate_title", handler.GenerateTitle)
-		sessions.POST("/:session_id/attachments", handler.UploadTemporaryDocument)
-		sessions.GET("/:id/attachments", handler.ListTemporaryDocuments)
-		sessions.GET("/:id/attachments/:attachment_id", handler.GetTemporaryDocument)
-		sessions.GET("/:id/attachments/:attachment_id/preview", handler.PreviewTemporaryDocument)
-		sessions.DELETE("/:id/attachments/:attachment_id", handler.DeleteTemporaryDocument)
+		sessions.POST("/:session_id/attachments", g.Viewer(), handler.UploadTemporaryDocument)
+		sessions.GET("/:id/attachments", g.Viewer(), handler.ListTemporaryDocuments)
+		sessions.GET("/:id/attachments/:attachment_id", g.Viewer(), handler.GetTemporaryDocument)
+		sessions.GET("/:id/attachments/:attachment_id/preview", g.Viewer(), handler.PreviewTemporaryDocument)
+		sessions.DELETE("/:id/attachments/:attachment_id", g.Viewer(), handler.DeleteTemporaryDocument)
 		sessions.POST("/:session_id/stop", handler.StopSession)
-		sessions.POST("/:session_id/fork", handler.ForkSession)
-		sessions.POST("/:session_id/rewind", handler.RewindSession)
-		sessions.POST("/:session_id/sandbox/terminal-ticket", handler.IssueSandboxTerminalTicket)
-		sessions.POST("/:session_id/sandbox/desktop-ticket", handler.IssueSandboxDesktopTicket)
-		sessions.POST("/:session_id/sandbox/desktop/activity", handler.ReportSandboxDesktopActivity)
-		sessions.GET("/:id/local-browser", handler.BrowserSkillConnection)
-		sessions.POST("/:session_id/local-browser", handler.BrowserSkillConnection)
+		sessions.POST("/:session_id/fork", g.Viewer(), handler.ForkSession)
+		sessions.POST("/:session_id/rewind", g.Viewer(), handler.RewindSession)
+		sessions.POST("/:session_id/sandbox/terminal-ticket", g.Viewer(), handler.IssueSandboxTerminalTicket)
+		sessions.POST("/:session_id/sandbox/desktop-ticket", g.Viewer(), handler.IssueSandboxDesktopTicket)
+		sessions.POST("/:session_id/sandbox/desktop/activity", g.Viewer(), handler.ReportSandboxDesktopActivity)
+		sessions.GET("/:id/local-browser", g.Viewer(), handler.BrowserSkillConnection)
+		sessions.POST("/:session_id/local-browser", g.Viewer(), handler.BrowserSkillConnection)
 		// Mid-run message injection: append a user message to the turn that is
 		// currently generating. Accepts even when no run is live (the client
 		// then falls back to a normal send), mirroring StopSession's ownership
 		// rules.
-		sessions.POST("/:session_id/steer", handler.SteerMessage)
-		sessions.GET("/:id/steer", handler.ListSteerMessages)
-		sessions.DELETE("/:id/steer/:steer_id", handler.DeleteSteerMessage)
-		sessions.POST("/:session_id/steer/:steer_id/inject", handler.PromoteSteerMessage)
+		sessions.POST("/:session_id/steer", g.Viewer(), handler.SteerMessage)
+		sessions.GET("/:id/steer", g.Viewer(), handler.ListSteerMessages)
+		sessions.DELETE("/:id/steer/:steer_id", g.Viewer(), handler.DeleteSteerMessage)
+		sessions.POST("/:session_id/steer/:steer_id/inject", g.Viewer(), handler.PromoteSteerMessage)
 		// Background work: cheap list for the chip, on-demand output for the
 		// user, owner-only cancel. Same WorkHandler the model tools use.
 		// GET stays on :id and POST on :session_id so each verb's radix tree
 		// keeps the wildcard name it already uses.
-		sessions.GET("/:id/background-work", handler.ListBackgroundWork)
-		sessions.GET("/:id/background-work/:work_id", handler.GetBackgroundWork)
-		sessions.POST("/:session_id/background-work/:work_id/cancel", handler.CancelBackgroundWork)
+		sessions.GET("/:id/background-work", g.Viewer(), handler.ListBackgroundWork)
+		sessions.GET("/:id/background-work/:work_id", g.Viewer(), handler.GetBackgroundWork)
+		sessions.POST("/:session_id/background-work/:work_id/cancel", g.Viewer(), handler.CancelBackgroundWork)
 		// POST and DELETE share this path but gin maintains a separate radix tree
 		// per HTTP verb, and the existing trees use different wildcard names
 		// (POST uses :session_id, DELETE uses :id). Use whatever matches each
@@ -104,9 +108,9 @@ func RegisterSessionRoutes(
 		if suggestionHandler != nil {
 			// Gin requires wildcard names to be identical within the same HTTP-method
 			// radix tree. Existing GET session routes use :id, so keep that name here.
-			sessions.GET("/:id/messages/:message_id/suggestions", suggestionHandler.Get)
-			sessions.POST("/:session_id/messages/:message_id/suggestions", suggestionHandler.Ensure)
-			sessions.POST("/:session_id/suggestion-events", suggestionHandler.RecordEvent)
+			sessions.GET("/:id/messages/:message_id/suggestions", g.Viewer(), suggestionHandler.Get)
+			sessions.POST("/:session_id/messages/:message_id/suggestions", g.Viewer(), suggestionHandler.Ensure)
+			sessions.POST("/:session_id/suggestion-events", g.Viewer(), suggestionHandler.RecordEvent)
 		}
 
 		// Skill-generated file artifacts. The list endpoints only expose
@@ -120,12 +124,12 @@ func RegisterSessionRoutes(
 		// "wildcard conflicts" panic at route registration. The handlers
 		// read the URL param via c.Param("session_id") with a fallback to
 		// c.Param("id") for exactly this reason.
-		sessions.GET("/:id/artifacts", handler.ListSessionArtifacts)
-		sessions.GET("/:id/messages/:message_id/artifacts", handler.ListMessageArtifacts)
-		sessions.GET("/:id/messages/:message_id/artifacts/:index/download", handler.DownloadMessageArtifact)
+		sessions.GET("/:id/artifacts", g.Viewer(), handler.ListSessionArtifacts)
+		sessions.GET("/:id/messages/:message_id/artifacts", g.Viewer(), handler.ListMessageArtifacts)
+		sessions.GET("/:id/messages/:message_id/artifacts/:index/download", g.Viewer(), handler.DownloadMessageArtifact)
 		// Deleting reclaims the stored bytes, so it is owner-only: unlike the
 		// download above it does not honour shared-agent read access.
-		sessions.DELETE("/:id/messages/:message_id/artifacts/:index", handler.DeleteMessageArtifact)
+		sessions.DELETE("/:id/messages/:message_id/artifacts/:index", g.Viewer(), handler.DeleteMessageArtifact)
 	}
 
 	// Cross-session artifact library. Same guards as /sessions: the rows come
@@ -147,13 +151,13 @@ func RegisterSessionRoutes(
 func RegisterChatRoutes(r *gin.RouterGroup, handler *session.Handler, g *rbacGuards) {
 	// These POST routes append messages and run generation, so a scoped key
 	// needs the explicit chat capability unless it has full tenant access.
-	knowledgeChat := g.apiKeyGroup(r.Group("/knowledge-chat", g.Viewer()), apiKeyChat(apiKeyFullAccess()))
+	knowledgeChat := g.apiKeyGroup(r.Group("/knowledge-chat", g.Employee()), apiKeyChat(apiKeyFullAccess()))
 	{
 		knowledgeChat.POST("/:session_id", handler.KnowledgeQA)
 	}
 
 	// Agent-based chat
-	agentChat := g.apiKeyGroup(r.Group("/agent-chat", g.Viewer()), apiKeyChat(apiKeyFullAccess()))
+	agentChat := g.apiKeyGroup(r.Group("/agent-chat", g.Employee()), apiKeyChat(apiKeyFullAccess()))
 	{
 		agentChat.POST("/:session_id", handler.AgentQA)
 	}

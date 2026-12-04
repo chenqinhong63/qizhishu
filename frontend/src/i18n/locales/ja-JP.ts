@@ -8,6 +8,7 @@ import model from './ja-JP/model.ts'
 import settings from './ja-JP/settings.ts'
 import system from './ja-JP/system.ts'
 import meeting from './ja-JP/meeting.ts'
+import employee from './ja-JP/employee.ts'
 
 export default {
   ...common,
@@ -20,4 +21,5 @@ export default {
   ...settings,
   ...system,
   ...meeting,
+  ...employee,
 }

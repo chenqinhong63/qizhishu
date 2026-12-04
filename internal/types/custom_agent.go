@@ -217,6 +217,10 @@ type CustomAgentConfig struct {
 	// means auto_write. The WeKnora assistant uses the workspace's assistant
 	// ceiling instead.
 	AccessLevel AssistantAccessLevel `yaml:"access_level,omitempty" json:"access_level,omitempty"`
+	// EmployeeRunnable lets question-answer-only members (the employee role)
+	// chat with this agent. Off by default; runs by employees are limited to
+	// retrieval tools whatever the agent is otherwise configured with.
+	EmployeeRunnable bool `yaml:"employee_runnable,omitempty" json:"employee_runnable,omitempty" extensions:"x-agent,x-agent-detail"`
 
 	// ===== Skills Settings (only for smart-reasoning mode) =====
 	// Skills selection mode: "all" = all installed skills, "selected" = specific skills, "none" = no skills

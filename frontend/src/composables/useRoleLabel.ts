@@ -28,6 +28,7 @@ export function useRoleLabel() {
     admin: 'user-circle',
     contributor: 'edit',
     viewer: 'browse',
+    employee: 'chat',
   }
   const roleIcon = (role: string | null | undefined): string =>
     (role && ROLE_ICONS[role]) || ''
