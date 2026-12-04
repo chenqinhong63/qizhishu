@@ -1,0 +1,44 @@
+# 企知枢 生产部署覆盖文件。与根目录 docker-compose.yml 一起使用：
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d
+# 不要使用 docker-compose.override.yml（那是本机开发用的，会被自动加载；部署脚本通过 -f 显式指定，所以不会加载它）。
+services:
+  frontend:
+    # 用本仓库源码构建的镜像，避免拉取上游镜像覆盖企知枢的改动
+    image: qizhishu/frontend:local
+    pull_policy: never
+    ports: !override
+      - "${FRONTEND_BIND:-0.0.0.0}:${FRONTEND_PORT:-80}:80"
+
+  app:
+    image: qizhishu/app:local
+    pull_policy: never
+    # 后端不直接对外，只通过前端的 nginx 反向代理访问
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+
+  docreader:
+    image: qizhishu/docreader:local
+    pull_policy: never
+
+  # 可选：自动申请并续期 HTTPS 证书（需要域名已解析到本机，且 80/443 已放行）
+  # 启用方式见 deploy/README.md：设置 DOMAIN、FRONTEND_BIND=127.0.0.1、FRONTEND_PORT=8081，再加 --profile https
+  caddy:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    container_name: qizhishu-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to host.docker.internal:${FRONTEND_PORT:-8081}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
