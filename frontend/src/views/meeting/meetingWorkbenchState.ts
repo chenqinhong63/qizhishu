@@ -513,6 +513,7 @@ export interface KnowledgeBaseLike {
   tenant_id?: number | string
   is_temporary?: boolean
   embedding_model_id?: string
+  indexing_strategy?: { vector_enabled?: boolean }
 }
 
 /**
@@ -535,6 +536,15 @@ export function archiveTargetKnowledgeBases<T extends KnowledgeBaseLike>(
   })
 }
 
+/**
+ * Whether archived minutes could be indexed there. Vector indexing needs an
+ * embedding model; a base with vector indexing switched off does not. The
+ * server refuses the rest with a 400, so the picker greys them out first.
+ */
+export function knowledgeBaseCanIndex(kb: KnowledgeBaseLike): boolean {
+  if ((kb.embedding_model_id ?? '').trim() !== '') return true
+  return kb.indexing_strategy?.vector_enabled === false
+}
 /** Tag names typed by the user: trimmed, no blanks, no duplicates, capped. */
 export function normalizeExtraTags(tags: string[], max = 20): string[] {
   const seen = new Set<string>()

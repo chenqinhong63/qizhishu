@@ -19,6 +19,7 @@ import {
   hasGeneratedContent,
   isEditableStatus,
   isLockedStatus,
+  knowledgeBaseCanIndex,
   minutesFormChanged,
   minutesFormFrom,
   minutesInputFromForm,
@@ -321,6 +322,17 @@ test('archive targets are the caller own document knowledge bases', () => {
   assert.deepEqual(archiveTargetKnowledgeBases(list, '7').map((k) => k.id), ['a', 'd'])
   // without a known tenant the list is not narrowed by tenant
   assert.deepEqual(archiveTargetKnowledgeBases(list, null).map((k) => k.id), ['a', 'c', 'd'])
+})
+
+test('a knowledge base can take minutes only if it can index them', () => {
+  // vector indexing needs an embedding model (the server answers 400 otherwise)
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A', embedding_model_id: 'emb-1' }), true)
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A', embedding_model_id: '' }), false)
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A', embedding_model_id: '  ' }), false)
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A' }), false)
+  // vector indexing switched off: no embedding model needed
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A', embedding_model_id: '', indexing_strategy: { vector_enabled: false } }), true)
+  assert.equal(knowledgeBaseCanIndex({ id: 'a', name: 'A', embedding_model_id: '', indexing_strategy: { vector_enabled: true } }), false)
 })
 
 test('extra tags are trimmed, unique and capped', () => {

@@ -214,6 +214,14 @@ func (s *meetingService) archiveTargetKB(
 	if err := access.RequireKBWrite(ctx, kb); err != nil {
 		return nil, apperrors.NewForbiddenError("无权修改该知识库")
 	}
+	// A vector-indexed knowledge base without an embedding model cannot index
+	// anything: the document would be created, fail parsing and stay disabled
+	// while the meeting reported "archived". Found in the T10 acceptance run, so
+	// it is refused up front, before any state changes. A knowledge base with
+	// vector indexing switched off needs no embedding model.
+	if kb.IndexingStrategy.VectorEnabled && strings.TrimSpace(kb.EmbeddingModelID) == "" {
+		return nil, apperrors.NewBadRequestError("the knowledge base has no embedding model configured, so archived minutes could not be searched; choose another knowledge base")
+	}
 	return kb, nil
 }
 

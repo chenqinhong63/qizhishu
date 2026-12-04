@@ -593,6 +593,40 @@ func TestMeetingArchive_UnconfirmedMeetingsAreRefusedAndNothingIsWritten(t *test
 	assert.Empty(t, e.audit.find(types.AuditActionMeetingArchiveFailed), "a refusal is not an archive failure")
 }
 
+// Vector indexing needs an embedding model; a keyword-only knowledge base does
+// not. Both configurations that can index are valid targets.
+func TestMeetingArchive_EmbeddingModelIsOnlyRequiredWhenVectorIndexingIsOn(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		kb   types.KnowledgeBase
+		want int // 0 = archived, otherwise the HTTP status
+	}{
+		{"vector on, model set", types.KnowledgeBase{EmbeddingModelID: "emb-1", IndexingStrategy: types.IndexingStrategy{VectorEnabled: true}}, 0},
+		{"vector off, no model (keyword only)", types.KnowledgeBase{IndexingStrategy: types.IndexingStrategy{KeywordEnabled: true}}, 0},
+		{"vector on, no model", types.KnowledgeBase{IndexingStrategy: types.IndexingStrategy{VectorEnabled: true, KeywordEnabled: true}}, http.StatusBadRequest},
+		{"vector on, blank model", types.KnowledgeBase{EmbeddingModelID: "  ", IndexingStrategy: types.IndexingStrategy{VectorEnabled: true}}, http.StatusBadRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newMAEnv(t)
+			m := e.confirmed("P", "C", "D")
+			kb := tc.kb
+			kb.ID, kb.TenantID, kb.Type = "kb-embedding-case", e.tenant, types.KnowledgeBaseTypeDocument
+			e.kbs.byID[kb.ID] = &kb
+			_, err := e.archive(m.ID, &kb)
+			if tc.want == 0 {
+				assert.NoError(t, err)
+				assert.Equal(t, types.MeetingStatusArchived, e.get(m.ID).Status)
+				return
+			}
+			assert.Equal(t, tc.want, maAppErrorCode(t, err))
+			got := e.get(m.ID)
+			assert.Equal(t, types.MeetingStatusConfirmed, got.Status)
+			assert.Equal(t, types.MeetingArchiveNotArchived, got.ArchiveStatus)
+			assert.Equal(t, 0, e.kn.docCount())
+		})
+	}
+}
+
 func TestMeetingArchive_BadTargetsAreTheCallersMistakeNotAnArchiveFailure(t *testing.T) {
 	e := newMAEnv(t)
 	m := e.confirmed("P", "C", "D")
@@ -621,6 +655,17 @@ func TestMeetingArchive_BadTargetsAreTheCallersMistakeNotAnArchiveFailure(t *tes
 	_, err = e.archive(m.ID, e.faq)
 	assert.Equal(t, http.StatusBadRequest, maAppErrorCode(t, err))
 	assertUntouched("faq")
+
+	// A vector-indexed knowledge base without an embedding model could never
+	// index the document (T10 finding) -> 400 and nothing is written.
+	noEmb := &types.KnowledgeBase{
+		ID: "kb-no-embedding", TenantID: e.tenant, Type: types.KnowledgeBaseTypeDocument,
+		IndexingStrategy: types.IndexingStrategy{VectorEnabled: true, KeywordEnabled: true},
+	}
+	e.kbs.byID[noEmb.ID] = noEmb
+	_, err = e.archive(m.ID, noEmb)
+	assert.Equal(t, http.StatusBadRequest, maAppErrorCode(t, err))
+	assertUntouched("no embedding model")
 
 	// No write grant for the target -> 403: the service fails closed when the
 	// HTTP layer did not resolve access.

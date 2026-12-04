@@ -92,7 +92,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { archiveMeeting, type ArchiveMeetingResult, type Meeting } from '@/api/meeting'
 import { listKnowledgeBases } from '@/api/knowledge-base'
 import { useAuthStore } from '@/stores/auth'
-import { archiveTargetKnowledgeBases, normalizeExtraTags, type KnowledgeBaseLike } from '../meetingWorkbenchState'
+import { archiveTargetKnowledgeBases, knowledgeBaseCanIndex, normalizeExtraTags, type KnowledgeBaseLike } from '../meetingWorkbenchState'
 
 const props = defineProps<{
   visible: boolean
@@ -125,7 +125,7 @@ const options = computed(() =>
   targets.value.map((kb) => ({
     value: kb.id,
     label: kb.name,
-    disabled: kb.embedding_model_id === '',
+    disabled: !knowledgeBaseCanIndex(kb),
   })),
 )
 const hasDisabled = computed(() => options.value.some((o) => o.disabled))
