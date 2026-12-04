@@ -49,7 +49,7 @@ export default {
     subtitle: '企知枢を WeCom、個人用 WeChat、DingTalk、Feishu、QQ に接続すると、チャットアプリ内でそのまま回答を受け取れます。',
     stepsTitle: '3 ステップで接続',
     step1: '下から接続するチャットアプリを選ぶ',
-    step2: '案内に従って操作（個人用 WeChat・DingTalk・Feishu は QR コードをスキャンするだけ）',
+    step2: '案内に従って操作（どのプラットフォームも QR コードをスキャンするだけ）',
     step3: '保存後、チャットアプリでボットにメッセージを送って試す',
     quickTitle: '接続するチャットアプリを選択',
     connect: '接続する',
@@ -62,11 +62,11 @@ export default {
       qqbot: 'QQ',
     },
     hints: {
-      wecom: 'WeCom スマートボット。WeCom 内でそのまま質問できます',
+      wecom: 'WeCom スマートボット：QR コードをスキャンして作成。WeCom 内でそのまま質問できます',
       wechat: '個人用 WeChat は QR コードで連携。公開アドレス不要',
       dingtalk: 'DingTalk ボット：QR コードをスキャンして作成。公開アドレス不要',
       feishu: 'Feishu ボット：QR コードをスキャンして作成。公開アドレス不要',
-      qqbot: 'QQ オープンプラットフォームのボット。公開アドレス不要',
+      qqbot: 'QQ ボット：QR コードをスキャンして作成。公開アドレス不要',
     },
   },
   menu: {

@@ -300,7 +300,7 @@
               </div>
             </template>
             <!-- WeCom credentials -->
-            <template v-if="formData.platform === 'wecom'">
+            <template v-if="formData.platform === 'wecom' && showManualCredentials">
               <div class="platform-link-hint">
                 <a href="https://work.weixin.qq.com/" target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t('agentEditor.im.wecomConsole') }}
@@ -467,7 +467,7 @@
             </template>
 
             <!-- QQBot credentials -->
-            <template v-if="formData.platform === 'qqbot'">
+            <template v-if="formData.platform === 'qqbot' && showManualCredentials">
               <div class="platform-link-hint">
                 <a href="https://q.qq.com/" target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t('agentEditor.im.qqbotConsole') }}
@@ -647,6 +647,7 @@ import {
   listIMChannels, createIMChannel, updateIMChannel, deleteIMChannel, toggleIMChannel,
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
   startFeishuRegistration, pollFeishuRegistration, startDingTalkRegistration, pollDingTalkRegistration,
+  startWeComRegistration, pollWeComRegistration, startQQBotRegistration, pollQQBotRegistration,
   type IMChannelOverview, type CustomAgent,
 } from '@/api/agent';
 import { useChatResourcesStore } from '@/stores/chatResources';
@@ -886,10 +887,10 @@ const wechatBound = computed(() => {
     formData.value.credentials.ilink_bot_id;
 });
 
-// ---- Feishu / DingTalk: scan to create the bot app ----
+// ---- Feishu / DingTalk / WeCom / QQ: scan to create the bot app ----
 // On a new channel the default is "scan"; "manual" shows the credential fields
 // for users who already have an app.
-type ScanPlatform = 'feishu' | 'dingtalk';
+type ScanPlatform = 'feishu' | 'dingtalk' | 'wecom' | 'qqbot';
 const manualEntry = ref(false);
 const scanBound = ref(false);
 const scanLinkCopied = ref(false);
@@ -897,7 +898,10 @@ const scanLinkCopied = ref(false);
 const scanPlatform = computed<ScanPlatform | null>(() => {
   if (editingChannel.value) return null;
   const p = formData.value.platform;
-  return p === 'feishu' || p === 'dingtalk' ? p : null;
+  if (p === 'feishu' || p === 'dingtalk' || p === 'qqbot') return p;
+  // WeCom scanning creates a long-connection bot, so it only applies to WebSocket mode.
+  if (p === 'wecom' && formData.value.mode === 'websocket') return p;
+  return null;
 });
 const showScan = computed(() => scanPlatform.value !== null && !manualEntry.value);
 // Credential inputs are hidden while the scan flow is the active way to fill them.
@@ -908,6 +912,14 @@ const scanApp = computed(() => t(`agentEditor.im.${scanPlatform.value ?? 'feishu
 const scanFlow = useScanRegistration({
   renderQr: renderQrDataUrl,
   start: async () => {
+    if (scanPlatform.value === 'wecom') {
+      const res = await startWeComRegistration();
+      return { qrContent: res.data.qr_url, code: res.data.device_code, intervalSec: res.data.interval, expiresInSec: res.data.expires_in };
+    }
+    if (scanPlatform.value === 'qqbot') {
+      const res = await startQQBotRegistration();
+      return { qrContent: res.data.qr_url, code: res.data.device_code, intervalSec: res.data.interval, expiresInSec: res.data.expires_in };
+    }
     if (scanPlatform.value === 'dingtalk') {
       const res = await startDingTalkRegistration();
       return { qrContent: res.data.qr_url, code: res.data.device_code, intervalSec: res.data.interval, expiresInSec: res.data.expires_in };
@@ -917,6 +929,14 @@ const scanFlow = useScanRegistration({
   },
   poll: async (code) => {
     try {
+      if (scanPlatform.value === 'wecom') {
+        const res = await pollWeComRegistration(code);
+        return { status: res.data.status, credentials: res.data.credentials, intervalSec: res.data.interval };
+      }
+      if (scanPlatform.value === 'qqbot') {
+        const res = await pollQQBotRegistration(code);
+        return { status: res.data.status, credentials: res.data.credentials, intervalSec: res.data.interval };
+      }
       if (scanPlatform.value === 'dingtalk') {
         const res = await pollDingTalkRegistration(code);
         return { status: res.data.status, credentials: res.data.credentials, intervalSec: res.data.interval };
@@ -933,6 +953,13 @@ const scanFlow = useScanRegistration({
     scanBound.value = true;
     MessagePlugin.success(t('agentEditor.im.scanBound'));
   },
+});
+
+// A running or finished scan belongs to one platform/mode; drop it when that changes
+// (e.g. WeCom switched from WebSocket to Webhook) so a late confirmation can't fill the wrong fields.
+watch(scanPlatform, () => {
+  scanFlow.reset();
+  scanBound.value = false;
 });
 
 const scanHint = computed(() => {

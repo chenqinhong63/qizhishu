@@ -351,6 +351,17 @@ func RegisterIMChannelRoutes(r *gin.RouterGroup, imHandler *handler.IMHandler, g
 		dingtalkGroup.POST("/registration", g.Admin(), imHandler.DingTalkStartRegistration)
 		dingtalkGroup.POST("/registration/status", g.Admin(), imHandler.DingTalkPollRegistration)
 	}
+	// WeCom / QQ scan-to-create-bot registration — Admin+, same reasoning as above.
+	wecomGroup := g.apiKeyGroup(r.Group("/wecom"), apiKeyManageChannels(apiKeyFullAccess()))
+	{
+		wecomGroup.POST("/registration", g.Admin(), imHandler.WeComStartRegistration)
+		wecomGroup.POST("/registration/status", g.Admin(), imHandler.WeComPollRegistration)
+	}
+	qqbotGroup := g.apiKeyGroup(r.Group("/qqbot"), apiKeyManageChannels(apiKeyFullAccess()))
+	{
+		qqbotGroup.POST("/registration", g.Admin(), imHandler.QQBotStartRegistration)
+		qqbotGroup.POST("/registration/status", g.Admin(), imHandler.QQBotPollRegistration)
+	}
 }
 
 // embedChannelIDFromPath extracts the channel id from an /embed/:channelID path.

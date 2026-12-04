@@ -639,7 +639,7 @@ export default {
     subtitle: '企知枢를 WeCom, 개인 WeChat, DingTalk, Feishu, QQ에 연결하면 채팅 앱 안에서 바로 답변을 받을 수 있습니다.',
     stepsTitle: '3단계로 연결',
     step1: '아래에서 연결할 채팅 앱 선택',
-    step2: '안내에 따라 진행 (개인 WeChat·DingTalk·Feishu는 QR 스캔만 하면 됩니다)',
+    step2: '안내에 따라 진행 (모든 플랫폼을 QR 스캔만으로 연결할 수 있습니다)',
     step3: '저장한 뒤 채팅 앱에서 봇에게 메시지를 보내 보세요',
     quickTitle: '연결할 채팅 앱 선택',
     connect: '연결하기',
@@ -652,11 +652,11 @@ export default {
       qqbot: 'QQ',
     },
     hints: {
-      wecom: 'WeCom 스마트 봇, WeCom 안에서 바로 질문',
+      wecom: 'WeCom 스마트 봇: QR 스캔으로 생성, WeCom 안에서 바로 질문',
       wechat: '개인 WeChat은 QR 스캔으로 연결, 공인 주소 불필요',
       dingtalk: 'DingTalk 봇: QR 스캔으로 생성, 공인 주소 불필요',
       feishu: 'Feishu 봇: QR 스캔으로 생성, 공인 주소 불필요',
-      qqbot: 'QQ 오픈 플랫폼 봇, 공인 주소 불필요',
+      qqbot: 'QQ 봇: QR 스캔으로 생성, 공인 주소 불필요',
     },
   },
   menu: {

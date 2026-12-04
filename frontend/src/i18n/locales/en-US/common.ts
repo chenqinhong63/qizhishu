@@ -49,7 +49,7 @@ export default {
     subtitle: 'Connect 企知枢 to WeCom, personal WeChat, DingTalk, Feishu and QQ so your team gets answers right inside the chat app.',
     stepsTitle: 'Three steps',
     step1: 'Pick a chat app below',
-    step2: 'Follow the prompts (WeChat, DingTalk and Feishu only need a QR scan)',
+    step2: 'Follow the prompts: every platform can be connected by scanning a QR code',
     step3: 'Save, then send the bot a message in the chat app to try it',
     quickTitle: 'Choose a chat app to connect',
     connect: 'Connect',
@@ -62,11 +62,11 @@ export default {
       qqbot: 'QQ',
     },
     hints: {
-      wecom: 'WeCom smart bot; colleagues ask directly inside WeCom',
+      wecom: 'WeCom smart bot: scan a QR code to create it; colleagues ask directly inside WeCom',
       wechat: 'Bind personal WeChat by scanning a QR code; no public address needed',
       dingtalk: 'DingTalk bot: scan a QR code to create it; no public address needed',
       feishu: 'Feishu bot: scan a QR code to create it; no public address needed',
-      qqbot: 'QQ Open Platform bot; no public address needed',
+      qqbot: 'QQ bot: scan a QR code to create it; no public address needed',
     },
   },
   menu: {

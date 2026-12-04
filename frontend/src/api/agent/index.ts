@@ -460,7 +460,7 @@ export function pollWeChatQRCodeStatus(qrcode: string) {
   return post<{ data: WeChatQRCodeStatus }>('/api/v1/wechat/qrcode/status', { qrcode });
 }
 
-// ===== Feishu / DingTalk scan-to-create-bot =====
+// ===== Scan-to-create-bot (Feishu / DingTalk / WeCom / QQ) =====
 
 export interface ScanRegistrationStart {
   qr_url: string;
@@ -470,7 +470,7 @@ export interface ScanRegistrationStart {
 }
 
 export interface ScanRegistrationStatus<C> {
-  status: 'wait' | 'confirmed' | 'expired' | 'denied' | 'failed';
+  status: 'wait' | 'scaned' | 'confirmed' | 'expired' | 'denied' | 'failed';
   interval?: number;
   description?: string;
   credentials?: C;
@@ -494,6 +494,28 @@ export function startDingTalkRegistration() {
 export function pollDingTalkRegistration(deviceCode: string) {
   return post<{ data: ScanRegistrationStatus<{ client_id: string; client_secret: string }> }>(
     '/api/v1/dingtalk/registration/status',
+    { device_code: deviceCode },
+  );
+}
+
+export function startWeComRegistration() {
+  return post<{ data: ScanRegistrationStart }>('/api/v1/wecom/registration');
+}
+
+export function pollWeComRegistration(deviceCode: string) {
+  return post<{ data: ScanRegistrationStatus<{ bot_id: string; bot_secret: string }> }>(
+    '/api/v1/wecom/registration/status',
+    { device_code: deviceCode },
+  );
+}
+
+export function startQQBotRegistration() {
+  return post<{ data: ScanRegistrationStart }>('/api/v1/qqbot/registration');
+}
+
+export function pollQQBotRegistration(deviceCode: string) {
+  return post<{ data: ScanRegistrationStatus<{ app_id: string; client_secret: string }> }>(
+    '/api/v1/qqbot/registration/status',
     { device_code: deviceCode },
   );
 }

@@ -861,7 +861,7 @@ export default {
       wechatHint: '需要 iOS 微信 8.0.70+ 版本，仅支持单聊消息',
       wechatQRExpired: '二维码已过期，请重新获取',
       scanCreate: '扫码一键创建机器人',
-      scanDesc: '用{app}扫一扫并确认，系统会自动创建机器人应用并填好密钥，不用再去开放平台复制。',
+      scanDesc: '用{app}扫一扫并确认，系统会自动创建机器人应用并填好密钥，不用再去平台后台复制。',
       scanWaiting: '请用{app}扫描二维码',
       scanScanned: '已扫码，请在手机上点击确认',
       scanBound: '机器人已创建，点右下角「保存」完成接入',
