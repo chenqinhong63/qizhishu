@@ -144,7 +144,7 @@ flowchart LR
   - **已知限制：同一会议并发 PUT 为后写覆盖**。仓储一次写全部内容列，MVP 表没有行版本号；前端同一时刻只编辑一场会议，暂不处理。
   - **Router 依赖用 `optional:"true"` 注入 `MeetingService`**：T7 之前容器没有提供它，worker 仍能正常启动；提供之后自动注册处理器。
   - **T6 衔接（已完成）**：`ArchiveMeeting` 已在 T6 加入，`msArchiveless` 断言已删除，`NewMeetingService` 现返回 `interfaces.MeetingService`（测试用 `newMeetingService` 取具体类型）。
-  - **T7 注意**：所有会议接口的「仅本人创建 / 管理员」鉴权在 handler 层完成（`RequireOwnershipOrRole` 需要先 `GetMeeting` 取 `created_by`）；service 只做租户隔离。
+  - **T7 衔接（已完成）**：「仅本人创建 / 管理员」鉴权在路由层完成（`RequireOwnershipOrRole` + `MeetingHandler.MeetingCreatorLookup`，后者调 `GetMeeting` 取 `created_by`）；service 只做租户隔离。
 - **验证**：`go test ./internal/application/service -run TestMeetingService`（SQLite 真实迁移 + 真实仓储，仅模型/队列/审计为假）、`go test ./internal/router -run "TestMeetingExtractHandler|TestMeetingDeadLetterFailer|TestCombineDeadLetterCallbacks"`、`go test ./internal/application/repository -run TestMeetingRepository`（设置 `WEKNORA_MIGRATION_TEST_POSTGRES_DSN` 时同时跑 PostgreSQL）。
 - **前置依赖**：T3、T4
 - **输入 / 输出**：输入为仓储与抽取引擎；输出为完整会议业务服务（不含知识库归档细节）及异步消费闭环
@@ -169,7 +169,7 @@ flowchart LR
   - **调用顺序已验证（解决架构文档的「待验证点」）**：新建文档先以 `draft` 创建 → `UpdateKnowledge` 写 `CustomMetadata` → （如有）`MoveKnowledgeToFolder` → `UpdateManualKnowledge(publish)` 触发索引。读源码确认：`CreateKnowledgeFromManual(publish)` 会立即入队 `TypeManualProcess`，而 `UpdateKnowledge` 是整行回写，异步任务运行后再写会有覆盖风险；`UpdateManualKnowledge` 的 payload 不带标签，所以更新路径用 `SetKnowledgeTags`。
   - **幂等靠「文档一创建就记 ID」**：新增 `SetArchiveTarget`（仅在 `confirmed + archiving` 时写 `archived_kb_id/archived_knowledge_id`，同时刷新 `updated_at` 作心跳）。任何阶段失败、进程中途崩溃、或编辑后重新归档，都会更新同一篇文档；只有原文档已被删除/不在目标 KB/不是手工文档时才新建。记录 ID 本身失败时，会尽力删除刚建的草稿，避免留下无法定位的孤儿。
   - **门禁先于一切**：先读会议并判断状态（未确认 `409`，不探测 KB、不建标签、不建文档），再校验 KB，最后才 `BeginArchive` 抢占。KB 不存在/他租户 → `404`（两者同一话术，不泄露存在性）；类型非 `document` → `400`；无写权限 → `403`。这些是调用方错误，**不会**把会议标成归档失败。
-  - **KB 写权限由 HTTP 层解析、service 强制校验**：项目约定写权限是 `access.KBAccess` 解析后放进 ctx 的 grant。service 不自己铸造 grant，只用 `access.RequireKBWrite` 校验，缺失即 `403`（fail closed）。**T7 的 handler 必须**对请求体里的 `knowledge_base_id` 做 `resolveHandlerKBAccessFor(..., OrgRoleEditor)`，并用 `grant.Context(ctx)` 调 service。`GetKnowledgeBaseByID` 仓储查询不按租户过滤，所以 service 另行校验 `kb.TenantID == 当前租户`；**本期不支持归档到他租户共享进来的 KB**（会议、标签、文档会跨两个空间）。
+  - **KB 写权限由 HTTP 层解析、service 强制校验**：项目约定写权限是 `access.KBAccess` 解析后放进 ctx 的 grant。service 不自己铸造 grant，只用 `access.RequireKBWrite` 校验，缺失即 `403`（fail closed）。**T7 的 handler 必须**对请求体里的 `knowledge_base_id` 做 `resolveHandlerKBAccessFor(..., OrgRoleEditor)`，并把 grant 放进 ctx（`grant.WithGrant`）后调 service（T7 已按此实现）。`GetKnowledgeBaseByID` 仓储查询不按租户过滤，所以 service 另行校验 `kb.TenantID == 当前租户`；**本期不支持归档到他租户共享进来的 KB**（会议、标签、文档会跨两个空间）。
   - **失败处理**：任一阶段失败 → `FailArchive` 记录「归档到知识库失败（阶段）：原因」，`status` 保持 `confirmed`；失败写入用脱离取消的 ctx（请求被取消时也要离开 `archiving`）。审计 `meeting.archived`/`meeting.archive_failed` 只记 ID、数量、阶段，不含纪要正文。
   - **重复归档语义**：`archived` 状态不能直接再归档（`409`），需「撤销确认 → 修改 → 再确认」后归档，更新同一篇文档（比 API 文档里「已归档更新」更严，与状态机一致）。换到另一个 KB 归档会在新 KB 新建文档，旧文档保留（是否删除由人决定），审计里记 `previous_knowledge_id`。
   - **标签**：固定顺序 `type:会议纪要`、`project:`、`customer:`、`department:`、用户额外标签，去重去空。再次归档时，受管标签（上述前四类）按会议当前值替换，人工在文档上加的标签与额外标签保留。`FindOrCreateTagByName` 并发创建冲突（`409`）重试一次。
@@ -193,7 +193,18 @@ flowchart LR
 - **前置依赖**：T5、T6
 - **输入 / 输出**：输入为 `MeetingService`；输出为全部 15 个可访问的 REST API
 - **完成标准**：`go build`（带 `Edition=standard`）编译通过；Handler 测试与 `curl` 冒烟覆盖全部接口、RBAC 角色与多租户 `404` 隔离（TC-11、TC-14）
-- **测试方法**：`go test ./internal/handler -run TestMeeting -v` + 本机 HTTP 接口冒烟测试
+- **实际修改文件补充**：新增 `internal/router/routes_meeting_test.go`（RBAC 矩阵 / 跨租户 404 / API Key 默认拒绝）；修改 `internal/router/rbac.go`（新增 `OwnedMeetingOrAdmin(lookup)` 守卫）。
+- **设计决定（实现中确认）**：
+  - **Handler 很薄**：只做绑定、状态码与错误映射；校验、状态机、租户隔离都在 service。错误映射：`*AppError` 原样透传；`ErrMeeting*NotFound` → `404`；`InvalidInput/TranscriptEmpty/TranscriptTooLong` → `400`；`InvalidState/Generating/Archiving/NotConfirmed/HasManualEdits/StaleGeneration` → `409`；其余一律 `500` 且只回「meeting request failed」（细节只进日志，不泄露 DB/主机信息）。
+  - **成功码**：创建会议/待办/风险 `201`；`generate` `202`；其余 `200`；删除返回 `{"success":true}`。列表信封 `data` 恒为数组（空页是 `[]` 而不是 `null`），`total/page/page_size` 在顶层。`generate`/`confirm` 的请求体可省略。
+  - **鉴权分两层**：`POST /meetings` 要 Contributor；列表/详情 Viewer；`/:id` 下所有写操作用 `OwnedMeetingOrAdmin`（创建人且仍是 Contributor+，或 Admin+）。Viewer 即使是创建人也不能写。会议不存在时 lookup 放行到 handler 返回 `404`，不会出现「403 暴露存在性」。
+  - **API Key 默认拒绝**：会议路由没有声明 API Key 策略，按网关的默认拒绝，连 full-access 的 Key 也访问不了（会议属于有登录身份的创建人）。已有测试固定这一行为。
+  - **归档的 KB 校验在 handler**：先用 `GetKnowledgeBaseByID` 判断「不存在或不是本租户」→ 统一 `404`（话术相同、响应体一致，不泄露他租户 KB 的存在性；通用的 `resolveHandlerKBAccessFor` 对他租户 KB 会回 `403`，所以前置拦截），再 `resolveHandlerKBAccessFor(..., OrgRoleEditor)` 解析写 grant。注意顺序：**KB 校验先于会议状态门禁**，对「未确认会议 + 不存在的 KB」返回 `404` 而不是 `409`；对「未确认会议 + 合法 KB」仍返回 `409`（TC-10）。
+  - **`MeetingCreatorLookup` 复用 `GetMeeting`**：每个写请求多一次读（含原文）。仅在开启 RBAC 且角色低于 Admin 时才执行；MVP 数据量下可接受，若成为热点再单独加只读 `created_by` 的轻量查询。
+- **冒烟实测（本机真实服务，Edition=standard，真实 Hy4-preview 模型）**：注册两个租户；创建 → 列表筛选 → 更新 → 待办/风险 → `generate`（`202`，异步约 10 秒内变 `generated`，重复触发 `409`，覆盖人工编辑需 `force_overwrite`）→ `confirm` → 归档（`200`，生成文档、5 个标签、`channel=meeting`）→ 再次归档 `409` → `unconfirm`→`confirm`→再归档复用同一篇文档 → 删除会议后归档文档保留；租户 B 对 A 的会议读/改/删/生成/归档全部 `404`；B 的 KB 作为目标 `404`。冒烟用的租户、会议、知识库已全部清理。
+  - **已知现象（非 T7 缺陷，留给 T10）**：冒烟里临时建的 KB 没有配置向量模型，归档出的文档解析状态为 `failed`（`model ID cannot be empty`）。真实 KB 带向量模型时才会正常索引；T10 用真实 KB 验证检索命中（TC-13）。是否要在归档时前置校验「KB 已配置向量模型」留待 T10 评估。
+  - **已知无关失败**：`internal/handler`、`handler/session`、`middleware` 全量跑有若干 Windows 环境相关用例失败（临时目录清理、SQLite 文件占用、路径语义），与会议代码无关；会议相关与 `container`/`router` 包全部通过。
+- **测试方法**：`go test ./internal/handler -run TestMeetingHandler -v`、`go test ./internal/router -run TestMeetingRoutes -v`、`go test ./internal/container -run TestRouterWiring`（DI 干跑）+ 本机 HTTP 接口冒烟测试
 - **是否影响原有功能**：极低（仅追加路由组与 DI Provide，现有全部路由不动）
 
 ---

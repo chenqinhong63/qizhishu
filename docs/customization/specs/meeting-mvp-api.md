@@ -1,7 +1,7 @@
 # 会议纪要 MVP API 接口设计（Meeting Assistant MVP REST API）
 
 > **基础路径**：`/api/v1/meetings`（注册于 `internal/router/routes_meeting.go`，挂载至 `internal/router/router.go` 的 `v1` 路由组）  
-> **认证方式**：与现有 `/api/v1` 保持一致——`Authorization: Bearer <jwt>` 或 `X-API-Key` + `X-Tenant-ID`（`internal/middleware/auth.go`、`frontend/src/utils/request.ts`）。  
+> **认证方式**：与现有 `/api/v1` 保持一致——`Authorization: Bearer <jwt>` 或 `X-API-Key` + `X-Tenant-ID`（`internal/middleware/auth.go`、`frontend/src/utils/request.ts`）。**实现注记（T7）**：会议接口未声明 API Key 策略，按网关默认拒绝，`X-API-Key`（含 full-access）一律 `403`，仅支持登录用户的 JWT。  
 > **统一响应信封**：对齐 WeKnora 既有规范（参考 `internal/handler/session/voice_input.go:143`、`internal/handler/knowledge.go`）：
 > - 成功：`{ "success": true, "data": ... }`
 > - 分页：`{ "success": true, "data": [...], "total": 42, "page": 1, "page_size": 20 }`

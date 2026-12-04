@@ -450,6 +450,13 @@ func (g *rbacGuards) OwnedKBOrAdmin() gin.HandlerFunc {
 	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, g.kbCreator, g.cfg)
 }
 
+// OwnedMeetingOrAdmin gates mutations on a meeting: its creator (still a
+// Contributor or above) or any Admin+. The lookup comes from the handler
+// because a meeting is not reachable through the KB/agent lookups above.
+func (g *rbacGuards) OwnedMeetingOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
+	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
+}
+
 // OwnedKBOrAdminFromKbIDParam is the same matrix as OwnedKBOrAdmin but
 // addresses the KB via :kbId (used by /initialization/* routes). KB
 // configuration changes — picking the embedding/parser/storage
