@@ -272,7 +272,7 @@ import { meetingArchiveTheme, meetingStatusTheme } from './meetingListState'
 import {
   canArchiveMeeting,
   canConfirmStatus,
-  canGenerateStatus,
+  canGenerateMeeting,
   canUnconfirmStatus,
   generateConflictKind,
   hasGeneratedContent,
@@ -331,7 +331,7 @@ const canEditContent = computed(() => !!meeting.value && canWrite.value && isEdi
 const transcriptBlank = computed(() => !meeting.value?.raw_transcript.trim())
 const totalLines = computed(() => (meeting.value ? splitTranscriptLines(meeting.value.raw_transcript).length : 0))
 const unassigned = computed(() => (meeting.value ? unassignedActionCount(meeting.value.action_items) : 0))
-const showGenerate = computed(() => !!meeting.value && canGenerateStatus(meeting.value.status))
+const showGenerate = computed(() => !!meeting.value && canGenerateMeeting(meeting.value))
 const canConfirmNow = computed(() => !!meeting.value && canConfirmStatus(meeting.value.status))
 const canUnconfirmNow = computed(() => !!meeting.value && canUnconfirmStatus(meeting.value.status))
 const canArchiveNow = computed(() => !!meeting.value && canArchiveMeeting(meeting.value))
@@ -351,6 +351,7 @@ const generateLabel = computed(() => {
     case 'generated':
       return t('meeting.workbench.actions.regenerate')
     case 'failed':
+    case 'generating': // only offered once the run has gone stale
       return t('meeting.workbench.actions.retryGenerate')
     default:
       return t('meeting.workbench.actions.generate')

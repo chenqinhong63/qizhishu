@@ -6,6 +6,8 @@ import {
   actionItemInputFromForm,
   archiveTargetKnowledgeBases,
   canArchiveMeeting,
+  canGenerateMeeting,
+  isGenerationStale,
   canConfirmStatus,
   canUnconfirmStatus,
   emptyActionItemForm,
@@ -143,6 +145,44 @@ test('status rules match the server state machine', () => {
   assert.equal(needsPolling({ status: 'generated', archive_status: 'not_archived' }), false)
 })
 
+test('a silent generating or archiving run can be retried, like the server allows', () => {
+  const now = Date.parse('2026-12-04T12:00:00Z')
+  const minutesAgo = (n: number) => new Date(now - n * 60_000).toISOString()
+
+  // generating: fresh runs wait, stale (or start time unknown) runs may be retried
+  assert.equal(canGenerateMeeting({ status: 'generating', generation_started_at: minutesAgo(2) }, now), false)
+  assert.equal(canGenerateMeeting({ status: 'generating', generation_started_at: minutesAgo(11) }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'generating' }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'draft' }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'confirmed' }, now), false)
+  assert.equal(isGenerationStale({ status: 'generated', generation_started_at: minutesAgo(60) }, now), false)
+
+  // archiving: only after it has been untouched for the stale window
+  const archiving = { status: 'confirmed', archive_status: 'archiving' } as const
+  assert.equal(canArchiveMeeting({ ...archiving, updated_at: minutesAgo(1) }, now), false)
+  assert.equal(canArchiveMeeting({ ...archiving, updated_at: minutesAgo(11) }, now), true)
+  assert.equal(canArchiveMeeting({ ...archiving }, now), false)
+  assert.equal(canArchiveMeeting({ status: 'archived', archive_status: 'archiving', updated_at: minutesAgo(60) }, now), false)
+})
+test('a silent generating or archiving run can be retried, like the server allows', () => {
+  const now = Date.parse('2026-12-04T12:00:00Z')
+  const minutesAgo = (n: number) => new Date(now - n * 60_000).toISOString()
+
+  // generating: fresh runs wait, stale (or start time unknown) runs may be retried
+  assert.equal(canGenerateMeeting({ status: 'generating', generation_started_at: minutesAgo(2) }, now), false)
+  assert.equal(canGenerateMeeting({ status: 'generating', generation_started_at: minutesAgo(11) }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'generating' }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'draft' }, now), true)
+  assert.equal(canGenerateMeeting({ status: 'confirmed' }, now), false)
+  assert.equal(isGenerationStale({ status: 'generated', generation_started_at: minutesAgo(60) }, now), false)
+
+  // archiving: only after it has been untouched for the stale window
+  const archiving = { status: 'confirmed', archive_status: 'archiving' } as const
+  assert.equal(canArchiveMeeting({ ...archiving, updated_at: minutesAgo(1) }, now), false)
+  assert.equal(canArchiveMeeting({ ...archiving, updated_at: minutesAgo(11) }, now), true)
+  assert.equal(canArchiveMeeting({ ...archiving }, now), false)
+  assert.equal(canArchiveMeeting({ status: 'archived', archive_status: 'archiving', updated_at: minutesAgo(60) }, now), false)
+})
 test('generated content detection and the manual-edit conflict', () => {
   const base = { summary: '', discussions: [], conclusions: [], action_items: [], risks: [] } as Pick<
     Meeting,

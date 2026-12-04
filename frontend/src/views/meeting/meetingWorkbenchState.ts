@@ -97,8 +97,55 @@ export function canUnconfirmStatus(status: MeetingStatus): boolean {
   return status === 'confirmed' || status === 'archived'
 }
 
-export function canArchiveMeeting(m: Pick<Meeting, 'status' | 'archive_status'>): boolean {
-  return m.status === 'confirmed' && m.archive_status !== 'archiving'
+/**
+ * Mirrors MeetingGenerationStaleAfter / MeetingArchiveStaleAfter in
+ * internal/types/meeting.go: the server accepts a new run once the previous one
+ * has been silent this long (worker lost, Redis restarted, request dropped).
+ */
+export const GENERATION_STALE_AFTER_MS = 10 * 60 * 1000
+export const ARCHIVE_STALE_AFTER_MS = 10 * 60 * 1000
+
+function elapsedMs(since: string | undefined, nowMs: number): number | null {
+  if (!since) return null
+  const t = Date.parse(since)
+  return Number.isNaN(t) ? null : nowMs - t
+}
+
+/** A generating meeting whose run has gone silent may be generated again. */
+export function isGenerationStale(
+  m: Pick<Meeting, 'status' | 'generation_started_at'>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (m.status !== 'generating') return false
+  const elapsed = elapsedMs(m.generation_started_at, nowMs)
+  // No start time recorded: the server treats that as stale too.
+  return elapsed === null || elapsed > GENERATION_STALE_AFTER_MS
+}
+
+export function canGenerateMeeting(
+  m: Pick<Meeting, 'status' | 'generation_started_at'>,
+  nowMs: number = Date.now(),
+): boolean {
+  return canGenerateStatus(m.status) || isGenerationStale(m, nowMs)
+}
+
+/** An rchiving meeting that has not moved for a while may be archived again. */
+export function isArchiveStale(
+  m: Pick<Meeting, 'archive_status'> & Partial<Pick<Meeting, 'updated_at'>>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (m.archive_status !== 'archiving') return false
+  const elapsed = elapsedMs(m.updated_at, nowMs)
+  return elapsed !== null && elapsed > ARCHIVE_STALE_AFTER_MS
+}
+
+export function canArchiveMeeting(
+  m: Pick<Meeting, 'status' | 'archive_status'> & Partial<Pick<Meeting, 'updated_at'>>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (m.status !== 'confirmed') return false
+  if (m.archive_status !== 'archiving') return true
+  return isArchiveStale({ archive_status: m.archive_status, updated_at: m.updated_at }, nowMs)
 }
 
 /** The page keeps refreshing while the server works on its own. */

@@ -70,7 +70,7 @@
   }
   ```
 - **参数校验**：
-  - `title`：必填，去除首尾空白后 1~255 字符，经 `secutils.ValidateInput` 校验；
+  - `title`：必填，去除首尾空白后 1~255 字符；创建接口只校验长度，归档时标题会经 `secutils.ValidateInput` 校验（`CreateKnowledgeFromManual`），前端一律以文本插值渲染；
   - `meeting_date`：可选，格式 `YYYY-MM-DD`，省略时默认服务端当前日期；
   - `raw_transcript`：创建草稿时允许为空，但若非空上限 `100,000` 字符（rune）；
   - `project_name` / `customer_name` / `department_name`：可选，各最长 128 字符；
