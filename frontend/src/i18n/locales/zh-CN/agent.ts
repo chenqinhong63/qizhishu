@@ -1325,7 +1325,7 @@ export default {
       emptyOutput: '无输出',
       truncated: '输出已截断',
       killed: '已超时终止',
-      binarySuppressed: '二进制输出已省略，请将文件写入产物目录后下载'
+      binarySuppressed: '二进制输出已省略，请将文件写入成果文件目录后下载'
     },
     operations: {
       names: {
@@ -1350,7 +1350,7 @@ export default {
           copy: '复制智能体'
         },
         artifact: {
-          list: '获取产物库文件列表'
+          list: '获取成果文件库文件列表'
         },
         chunk: {
           get: '获取分块详情',
@@ -1959,7 +1959,7 @@ export default {
       sandboxBackendMissing: '配置已删除',
       sandboxNoConfigs: '当前空间还没有沙箱，技能脚本不会执行。',
       skillsInfoTitle: '技能与沙箱如何联动？',
-      skillsInfoContent: '技能是预装的专业知识模块，脚本在所选沙箱中隔离执行。可用列表来自该沙箱已安装的技能；同一会话的沙箱一旦创建，后续附件、产物与销毁都会锁定在创建时那份配置上，改沙箱只影响之后新建的会话。'
+      skillsInfoContent: '技能是预装的专业知识模块，脚本在所选沙箱中隔离执行。可用列表来自该沙箱已安装的技能；同一会话的沙箱一旦创建，后续附件、成果文件与销毁都会锁定在创建时那份配置上，改沙箱只影响之后新建的会话。'
     },
     messages: {
       created: '已创建智能体',

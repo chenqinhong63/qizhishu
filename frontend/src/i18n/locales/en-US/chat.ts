@@ -126,10 +126,11 @@ export default {
     reconnectShort: 'Waiting to reconnect'
   },
   artifactLibrary: {
-    title: 'Artifacts',
-    subtitle: 'Files your agents generated across all of your conversations',
-    typeFilter: 'Filter by type',
-    searchPlaceholder: 'Search filenames',
+    title: 'Output files',
+    subtitle: 'Reports, spreadsheets, slides and other files created in your conversations are kept here',
+    hint: 'Click a file to view it. Click "Download" to save it to your computer.',
+    typeFilter: 'Show by file type',
+    searchPlaceholder: 'Type a file name to find it',
     categories: {
       all: 'All',
       document: 'Documents',
@@ -137,7 +138,7 @@ export default {
       presentation: 'Presentations',
       image: 'Images',
       web: 'Web pages',
-      data: 'Data'
+      data: 'Data files'
     },
     groups: {
       today: 'Today',
@@ -148,28 +149,37 @@ export default {
     },
     total: '{count} files',
     versions: '{count} versions',
-    preview: 'Preview',
+    preview: 'View',
     delete: 'Delete',
     deleteTitle: 'Delete this file?',
-    deleteConfirm: '“{name}” and its stored contents will be permanently deleted. This cannot be undone.',
-    deleteConfirmVersions: 'All {count} versions of “{name}” and their stored contents will be permanently deleted. This cannot be undone.',
-    deleted: 'File deleted',
-    deleteFailed: 'Delete failed, please retry.',
+    deleteConfirm: '"{name}" will be permanently deleted and cannot be recovered.',
+    deleteConfirmVersions: 'All {count} versions of "{name}" will be permanently deleted and cannot be recovered.',
+    deleted: 'Deleted',
+    deleteFailed: 'Could not delete this file. Wait a moment and click "Delete" again; if it still fails, contact your administrator.',
     download: 'Download',
-    downloadFailed: 'Download failed. Please try again later.',
-    openSession: 'Open conversation',
+    downloadFailed: 'Could not download this file. Check your network and click "Download" again; if it still fails, try another browser or contact your administrator.',
+    openSession: 'Open this conversation',
+    fromSession: 'From conversation: {title}',
     untitledSession: 'Untitled conversation',
-    loadMore: 'Load more',
-    loadFailed: 'Could not load artifacts',
+    loadMore: 'Show more',
+    loadFailed: 'Could not open your output files',
+    loadFailedHint: 'Check your network and click "Retry"; if it keeps failing, contact your administrator.',
     retry: 'Retry',
-    clearFilters: 'Clear filters',
+    clearFilters: 'Show all files',
     empty: {
-      title: 'No artifacts yet',
-      description: 'Ask an agent to produce a report, spreadsheet or slide deck and the files will show up here'
+      title: 'No output files yet',
+      description: 'Ask the assistant in a conversation to write a report, make a spreadsheet or build slides. The files appear here automatically.',
+      action: 'Start a conversation and create your first file',
+      examplesTitle: 'You can say things like:',
+      examples: {
+        e1: 'Turn today\'s meeting notes into a summary document',
+        e2: 'Make a spreadsheet summarising this month\'s sales',
+        e3: 'Turn this proposal into a 10-slide presentation'
+      }
     },
     noMatches: {
       title: 'No matching files',
-      description: 'Try a different keyword or file type'
+      description: 'Try another keyword, or click "All" and look again'
     }
   },
   chatHeader: {

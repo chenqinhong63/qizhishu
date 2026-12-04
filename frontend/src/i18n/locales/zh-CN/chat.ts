@@ -163,11 +163,11 @@ export default {
     referencesDrawerEmpty: '暂无参考来源',
     sandbox: {
       panelTitle: '沙箱可视化',
-      tabArtifacts: '产物',
+      tabArtifacts: '成果文件',
       tabTerminal: '终端',
       tabDesktop: '桌面',
       artifactsEmpty: '本会话尚未生成可下载的文件',
-      artifactScope: '产物范围',
+      artifactScope: '成果文件范围',
       artifactsCurrent: '本轮',
       artifactsAll: '全部',
       artifactsSearch: '搜索文件名',
@@ -538,10 +538,11 @@ export default {
     }
   },
   artifactLibrary: {
-    title: '产物',
-    subtitle: '智能体在各个会话中生成的文件，都会汇总在这里',
-    typeFilter: '按类型筛选',
-    searchPlaceholder: '搜索文件名',
+    title: '成果文件',
+    subtitle: '在对话里生成的报告、表格、演示文稿等文件，都会放在这里',
+    hint: '点一下文件即可查看，点『下载』保存到电脑',
+    typeFilter: '按文件类型查看',
+    searchPlaceholder: '输入文件名查找',
     categories: {
       all: '全部',
       document: '文档',
@@ -549,7 +550,7 @@ export default {
       presentation: '演示文稿',
       image: '图片',
       web: '网页',
-      data: '数据'
+      data: '数据文件'
     },
     groups: {
       today: '今天',
@@ -560,28 +561,37 @@ export default {
     },
     total: '共 {count} 个文件',
     versions: '{count} 个版本',
-    preview: '预览',
+    preview: '查看',
     delete: '删除',
     deleteTitle: '删除这个文件？',
-    deleteConfirm: '将永久删除「{name}」，包括已保存的文件内容，且无法恢复。',
-    deleteConfirmVersions: '将永久删除「{name}」的全部 {count} 个版本，包括已保存的文件内容，且无法恢复。',
-    deleted: '文件已删除',
-    deleteFailed: '删除失败，请稍后重试',
+    deleteConfirm: '「{name}」会被彻底删除，删除后找不回来。',
+    deleteConfirmVersions: '「{name}」的全部 {count} 个版本会被彻底删除，删除后找不回来。',
+    deleted: '已删除',
+    deleteFailed: '没能删除这个文件。请稍等一会儿再点一次「删除」；如果还是不行，请联系管理员。',
     download: '下载',
-    downloadFailed: '下载失败，请稍后重试',
-    openSession: '打开所在会话',
-    untitledSession: '未命名会话',
-    loadMore: '加载更多',
-    loadFailed: '产物加载失败',
+    downloadFailed: '没能下载这个文件。请检查网络后再点一次「下载」；如果还是不行，请换个浏览器试试，或联系管理员。',
+    openSession: '打开这次对话',
+    fromSession: '来自对话：{title}',
+    untitledSession: '未命名对话',
+    loadMore: '显示更多',
+    loadFailed: '成果文件没能打开',
+    loadFailedHint: '请检查网络后点「重试」；如果一直不行，请联系管理员。',
     retry: '重试',
-    clearFilters: '清除筛选',
+    clearFilters: '显示全部文件',
     empty: {
-      title: '还没有产物',
-      description: '在对话中让智能体生成报告、表格或演示文稿，文件会出现在这里'
+      title: '还没有成果文件',
+      description: '在对话里让助手帮你写报告、做表格或演示文稿，生成的文件会自动放到这里',
+      action: '去对话，生成第一个文件',
+      examplesTitle: '可以照着这样说：',
+      examples: {
+        e1: '帮我把今天的会议内容整理成一份汇报文档',
+        e2: '做一张本月销售数据汇总表格',
+        e3: '把这份方案做成一份 10 页的演示文稿'
+      }
     },
     noMatches: {
-      title: '没有匹配的文件',
-      description: '换个关键词或文件类型试试'
+      title: '没有找到相关文件',
+      description: '换个关键词，或点「全部」再看看'
     }
   }
 }

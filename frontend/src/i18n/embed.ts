@@ -435,7 +435,7 @@ const messages = {
         "emptyOutput": "无输出",
         "truncated": "输出已截断",
         "killed": "已超时终止",
-        "binarySuppressed": "二进制输出已省略，请将文件写入产物目录后下载"
+        "binarySuppressed": "二进制输出已省略，请将文件写入成果文件目录后下载"
       },
       "summary": {
         "searchKb": "检索知识库 <strong>{count}</strong> 次",

@@ -7,6 +7,7 @@
           {{ $t('artifactLibrary.title') }}
         </h2>
         <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('artifactLibrary.subtitle') }}</p>
+        <p class="header-hint" style="--wails-draggable: drag">{{ $t('artifactLibrary.hint') }}</p>
       </div>
     </div>
 
@@ -46,6 +47,7 @@
         v-else-if="loadError && !items.length"
         icon="error-circle"
         :title="$t('artifactLibrary.loadFailed')"
+        :description="$t('artifactLibrary.loadFailedHint')"
       >
         <t-button variant="outline" @click="reload">{{ $t('artifactLibrary.retry') }}</t-button>
       </EmptyState>
@@ -64,7 +66,15 @@
         icon="folder-open"
         :title="$t('artifactLibrary.empty.title')"
         :description="$t('artifactLibrary.empty.description')"
-      />
+      >
+        <t-button theme="primary" @click="goChat">{{ $t('artifactLibrary.empty.action') }}</t-button>
+        <div class="empty-examples">
+          <p class="empty-examples__title">{{ $t('artifactLibrary.empty.examplesTitle') }}</p>
+          <ul class="empty-examples__list">
+            <li v-for="n in 3" :key="n">{{ $t('artifactLibrary.empty.examples.e' + n) }}</li>
+          </ul>
+        </div>
+      </EmptyState>
 
       <template v-else>
         <div class="result-count">{{ $t('artifactLibrary.total', { count: total }) }}</div>
@@ -101,19 +111,19 @@
                 @click.stop="openSession(item)"
               >
                 <t-icon name="chat" size="14px" />
-                <span>{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
+                <span>{{ $t('artifactLibrary.fromSession', { title: item.session_title || $t('artifactLibrary.untitledSession') }) }}</span>
               </button>
               <t-button
-                class="row-action"
-                variant="text"
-                shape="square"
+                class="download-btn"
+                variant="outline"
+                theme="primary"
                 size="small"
-                :title="$t('artifactLibrary.download')"
                 :aria-label="$t('artifactLibrary.download')"
                 :loading="isDownloading(item)"
                 @click.stop="handleDownload(item)"
               >
                 <template #icon><t-icon name="download" size="16px" /></template>
+                {{ $t('artifactLibrary.download') }}
               </t-button>
               <t-button
                 class="row-action row-action--danger"
@@ -158,21 +168,21 @@
             <div class="preview-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
             <button type="button" class="session-link session-link--inline" @click="openSession(previewItem)">
               <t-icon name="chat" size="12px" />
-              <span>{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
+              <span>{{ $t('artifactLibrary.fromSession', { title: previewItem.session_title || $t('artifactLibrary.untitledSession') }) }}</span>
             </button>
           </div>
           <div ref="previewActions" class="preview-actions" />
           <t-button
-            class="row-action"
-            variant="text"
-            shape="square"
+            class="download-btn"
+            variant="outline"
+            theme="primary"
             size="small"
-            :title="$t('artifactLibrary.download')"
             :aria-label="$t('artifactLibrary.download')"
             :loading="isDownloading(previewItem)"
             @click="handleDownload(previewItem)"
           >
             <template #icon><t-icon name="download" size="16px" /></template>
+            {{ $t('artifactLibrary.download') }}
           </t-button>
           <t-button
             class="row-action row-action--danger"
@@ -368,6 +378,10 @@ function openPreview(item: ArtifactLibraryItem) {
   previewVisible.value = true
 }
 
+function goChat() {
+  void router.push('/platform/creatChat')
+}
+
 function openSession(item: ArtifactLibraryItem) {
   previewVisible.value = false
   void router.push(`/platform/chat/${item.session_id}`)
@@ -511,6 +525,38 @@ onBeforeUnmount(() => {
   color: var(--td-text-color-secondary);
   font-size: var(--app-text-base);
   line-height: 20px;
+}
+
+.header-hint {
+  margin: 0;
+  color: var(--td-text-color-secondary);
+  font-size: var(--app-text-base);
+  line-height: 20px;
+}
+
+.empty-examples {
+  margin-top: var(--app-space-5);
+  text-align: left;
+  max-width: 420px;
+}
+
+.empty-examples__title {
+  margin: 0 0 var(--app-space-1);
+  color: var(--td-text-color-secondary);
+  font-size: var(--app-text-sm);
+}
+
+.empty-examples__list {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--td-text-color-primary);
+  font-size: var(--app-text-base);
+  line-height: 1.8;
+}
+
+.download-btn.t-button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .toolbar {
@@ -735,8 +781,16 @@ onBeforeUnmount(() => {
     width: 100%;
   }
 
+  .artifact-row {
+    flex-wrap: wrap;
+  }
+
+  // 手机上「来自对话」单独占一行，放在文件名下面
   .session-link:not(.session-link--inline) {
-    display: none;
+    order: 5;
+    flex: 1 0 100%;
+    max-width: 100%;
+    padding-left: 44px;
   }
 }
 </style>

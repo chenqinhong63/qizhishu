@@ -641,7 +641,7 @@ export default {
     agents: '에이전트',
     automations: '자동화',
     meetings: '회의록',
-    artifacts: '산출물',
+    artifacts: '결과 파일',
     organizations: '공유 공간',
     newChat: '새 대화',
     settings: '시스템 설정',

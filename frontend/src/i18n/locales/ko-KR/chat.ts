@@ -538,10 +538,11 @@ export default {
     }
   },
   artifactLibrary: {
-    title: '산출물',
-    subtitle: '모든 대화에서 에이전트가 생성한 파일을 한곳에 모아 보여줍니다',
-    typeFilter: '유형별 필터',
-    searchPlaceholder: '파일 이름 검색',
+    title: '결과 파일',
+    subtitle: '대화에서 만든 보고서, 표, 발표 자료 등의 파일이 여기에 모입니다',
+    hint: '파일을 누르면 내용을 볼 수 있고, 「다운로드」를 누르면 컴퓨터에 저장됩니다',
+    typeFilter: '파일 종류별로 보기',
+    searchPlaceholder: '파일 이름을 입력해 찾기',
     categories: {
       all: '전체',
       document: '문서',
@@ -549,7 +550,7 @@ export default {
       presentation: '프레젠테이션',
       image: '이미지',
       web: '웹 페이지',
-      data: '데이터'
+      data: '데이터 파일'
     },
     groups: {
       today: '오늘',
@@ -560,28 +561,37 @@ export default {
     },
     total: '파일 {count}개',
     versions: '버전 {count}개',
-    preview: '미리보기',
+    preview: '열기',
     delete: '삭제',
     deleteTitle: '이 파일을 삭제할까요?',
-    deleteConfirm: '「{name}」과(와) 저장된 내용이 영구적으로 삭제되며 복구할 수 없습니다.',
-    deleteConfirmVersions: '「{name}」의 {count}개 버전과 저장된 내용이 모두 영구적으로 삭제되며 복구할 수 없습니다.',
-    deleted: '파일을 삭제했습니다',
-    deleteFailed: '삭제에 실패했습니다. 다시 시도해 주세요.',
+    deleteConfirm: '「{name}」이(가) 완전히 삭제되며 되돌릴 수 없습니다.',
+    deleteConfirmVersions: '「{name}」의 모든 버전 {count}개가 완전히 삭제되며 되돌릴 수 없습니다.',
+    deleted: '삭제했습니다',
+    deleteFailed: '파일을 삭제하지 못했습니다. 잠시 후 「삭제」를 다시 눌러 주세요. 계속 안 되면 관리자에게 문의하세요.',
     download: '다운로드',
-    downloadFailed: '다운로드에 실패했습니다. 잠시 후 다시 시도해 주세요',
-    openSession: '대화 열기',
+    downloadFailed: '파일을 다운로드하지 못했습니다. 네트워크를 확인한 뒤 「다운로드」를 다시 눌러 주세요. 계속 안 되면 다른 브라우저를 사용하거나 관리자에게 문의하세요.',
+    openSession: '이 대화 열기',
+    fromSession: '대화: {title}',
     untitledSession: '제목 없는 대화',
-    loadMore: '더 불러오기',
-    loadFailed: '산출물을 불러오지 못했습니다',
+    loadMore: '더 보기',
+    loadFailed: '결과 파일을 열지 못했습니다',
+    loadFailedHint: '네트워크를 확인하고 「다시 시도」를 눌러 주세요. 계속 안 되면 관리자에게 문의하세요.',
     retry: '다시 시도',
-    clearFilters: '필터 지우기',
+    clearFilters: '모든 파일 보기',
     empty: {
-      title: '아직 산출물이 없습니다',
-      description: '대화에서 에이전트에게 보고서, 표, 슬라이드를 만들게 하면 파일이 여기에 표시됩니다'
+      title: '아직 결과 파일이 없습니다',
+      description: '대화에서 어시스턴트에게 보고서, 표, 발표 자료를 만들어 달라고 하면 파일이 자동으로 여기에 저장됩니다',
+      action: '대화하러 가서 첫 파일 만들기',
+      examplesTitle: '이렇게 말해 보세요:',
+      examples: {
+        e1: '오늘 회의 내용을 보고 문서로 정리해 줘',
+        e2: '이번 달 매출 데이터를 요약한 표를 만들어 줘',
+        e3: '이 기획안을 10장짜리 발표 자료로 만들어 줘'
+      }
     },
     noMatches: {
-      title: '일치하는 파일이 없습니다',
-      description: '다른 키워드나 파일 유형으로 시도해 보세요'
+      title: '해당하는 파일이 없습니다',
+      description: '다른 키워드를 입력하거나 「전체」를 눌러 다시 확인해 보세요'
     }
   }
 }

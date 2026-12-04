@@ -641,7 +641,7 @@ export default {
     agents: 'Агенты',
     automations: 'Автоматизации',
     meetings: 'Протоколы встреч',
-    artifacts: 'Артефакты',
+    artifacts: 'Готовые файлы',
     organizations: 'Общие пространства',
     newChat: 'Новый диалог',
     settings: 'Настройки системы',

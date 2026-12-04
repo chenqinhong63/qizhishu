@@ -126,10 +126,11 @@ export default {
     reconnectShort: '再接続を待機中'
   },
   artifactLibrary: {
-    title: '成果物',
-    subtitle: 'すべての会話でエージェントが生成したファイルをまとめて表示します',
-    typeFilter: '種類で絞り込む',
-    searchPlaceholder: 'ファイル名を検索',
+    title: '成果ファイル',
+    subtitle: '会話で作成されたレポート、表、スライドなどのファイルがここに集まります',
+    hint: 'ファイルをクリックすると中身を確認できます。「ダウンロード」を押すとパソコンに保存されます',
+    typeFilter: 'ファイルの種類で表示',
+    searchPlaceholder: 'ファイル名を入力して探す',
     categories: {
       all: 'すべて',
       document: 'ドキュメント',
@@ -137,7 +138,7 @@ export default {
       presentation: 'プレゼンテーション',
       image: '画像',
       web: 'Web ページ',
-      data: 'データ'
+      data: 'データファイル'
     },
     groups: {
       today: '今日',
@@ -148,28 +149,37 @@ export default {
     },
     total: '{count} 件のファイル',
     versions: '{count} バージョン',
-    preview: 'プレビュー',
+    preview: '開く',
     delete: '削除',
     deleteTitle: 'このファイルを削除しますか？',
-    deleteConfirm: '「{name}」と保存されている内容を完全に削除します。元に戻せません。',
-    deleteConfirmVersions: '「{name}」の全 {count} バージョンと保存されている内容を完全に削除します。元に戻せません。',
-    deleted: 'ファイルを削除しました',
-    deleteFailed: '削除に失敗しました。再試行してください。',
+    deleteConfirm: '「{name}」は完全に削除され、元に戻せません。',
+    deleteConfirmVersions: '「{name}」の全 {count} バージョンが完全に削除され、元に戻せません。',
+    deleted: '削除しました',
+    deleteFailed: 'ファイルを削除できませんでした。少し待ってからもう一度「削除」を押してください。解決しない場合は管理者に連絡してください。',
     download: 'ダウンロード',
-    downloadFailed: 'ダウンロードに失敗しました。しばらくしてから再試行してください',
-    openSession: '会話を開く',
+    downloadFailed: 'ファイルをダウンロードできませんでした。ネットワークを確認してもう一度「ダウンロード」を押してください。解決しない場合は別のブラウザーを試すか、管理者に連絡してください。',
+    openSession: 'この会話を開く',
+    fromSession: '会話：{title}',
     untitledSession: '無題の会話',
-    loadMore: 'さらに読み込む',
-    loadFailed: '成果物を読み込めませんでした',
+    loadMore: 'さらに表示',
+    loadFailed: '成果ファイルを開けませんでした',
+    loadFailedHint: 'ネットワークを確認して「再試行」を押してください。解決しない場合は管理者に連絡してください。',
     retry: '再試行',
-    clearFilters: '絞り込みを解除',
+    clearFilters: 'すべてのファイルを表示',
     empty: {
-      title: '成果物はまだありません',
-      description: '会話でエージェントにレポートや表、スライドを作成させると、ここに表示されます'
+      title: '成果ファイルはまだありません',
+      description: '会話でアシスタントにレポート、表、スライドの作成を頼むと、ファイルが自動的にここに入ります',
+      action: '会話を始めて最初のファイルを作る',
+      examplesTitle: '次のように話しかけてみてください：',
+      examples: {
+        e1: '今日の会議の内容を報告書にまとめて',
+        e2: '今月の売上データをまとめた表を作って',
+        e3: 'この企画案を 10 枚のスライドにして'
+      }
     },
     noMatches: {
-      title: '一致するファイルがありません',
-      description: '別のキーワードや種類をお試しください'
+      title: '該当するファイルがありません',
+      description: '別のキーワードを試すか、「すべて」を押してもう一度ご確認ください'
     }
   },
   chatHeader: {

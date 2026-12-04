@@ -51,7 +51,7 @@ export default {
     agents: 'Agents',
     automations: 'Automations',
     meetings: 'Meeting Minutes',
-    artifacts: 'Artifacts',
+    artifacts: 'Output files',
     organizations: 'Shared Spaces',
     newChat: 'New Chat',
     settings: 'System Settings',

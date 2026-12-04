@@ -163,11 +163,11 @@ export default {
     referencesDrawerEmpty: '暫無參考來源',
     sandbox: {
       panelTitle: '沙箱可視化',
-      tabArtifacts: '產物',
+      tabArtifacts: '成果檔案',
       tabTerminal: '終端',
       tabDesktop: '桌面',
       artifactsEmpty: '本會話尚未生成可下載的檔案',
-      artifactScope: '產物範圍',
+      artifactScope: '成果檔案範圍',
       artifactsCurrent: '本輪',
       artifactsAll: '全部',
       artifactsSearch: '搜尋檔名',
@@ -538,10 +538,11 @@ export default {
     }
   },
   artifactLibrary: {
-    title: '產物',
-    subtitle: '智慧代理在各個會話中生成的檔案，都會匯總在這裡',
-    typeFilter: '按類型篩選',
-    searchPlaceholder: '搜尋檔名',
+    title: '成果檔案',
+    subtitle: '在對話裡生成的報告、表格、簡報等檔案，都會放在這裡',
+    hint: '點一下檔案即可查看，點『下載』儲存到電腦',
+    typeFilter: '按檔案類型查看',
+    searchPlaceholder: '輸入檔名查找',
     categories: {
       all: '全部',
       document: '文件',
@@ -549,7 +550,7 @@ export default {
       presentation: '簡報',
       image: '圖片',
       web: '網頁',
-      data: '資料'
+      data: '資料檔案'
     },
     groups: {
       today: '今天',
@@ -560,28 +561,37 @@ export default {
     },
     total: '共 {count} 個檔案',
     versions: '{count} 個版本',
-    preview: '預覽',
+    preview: '查看',
     delete: '刪除',
     deleteTitle: '刪除這個檔案？',
-    deleteConfirm: '將永久刪除「{name}」，包括已儲存的檔案內容，且無法復原。',
-    deleteConfirmVersions: '將永久刪除「{name}」的全部 {count} 個版本，包括已儲存的檔案內容，且無法復原。',
-    deleted: '檔案已刪除',
-    deleteFailed: '刪除失敗，請稍後重試',
+    deleteConfirm: '「{name}」會被徹底刪除，刪除後找不回來。',
+    deleteConfirmVersions: '「{name}」的全部 {count} 個版本會被徹底刪除，刪除後找不回來。',
+    deleted: '已刪除',
+    deleteFailed: '沒能刪除這個檔案。請稍等一會兒再點一次「刪除」；如果還是不行，請聯絡管理員。',
     download: '下載',
-    downloadFailed: '下載失敗，請稍後重試',
-    openSession: '打開所在會話',
-    untitledSession: '未命名會話',
-    loadMore: '載入更多',
-    loadFailed: '產物載入失敗',
+    downloadFailed: '沒能下載這個檔案。請檢查網路後再點一次「下載」；如果還是不行，請換個瀏覽器試試，或聯絡管理員。',
+    openSession: '開啟這次對話',
+    fromSession: '來自對話：{title}',
+    untitledSession: '未命名對話',
+    loadMore: '顯示更多',
+    loadFailed: '成果檔案沒能開啟',
+    loadFailedHint: '請檢查網路後點「重試」；如果一直不行，請聯絡管理員。',
     retry: '重試',
-    clearFilters: '清除篩選',
+    clearFilters: '顯示全部檔案',
     empty: {
-      title: '還沒有產物',
-      description: '在對話中讓智慧代理生成報告、表格或簡報，檔案會出現在這裡'
+      title: '還沒有成果檔案',
+      description: '在對話裡讓助手幫你寫報告、做表格或簡報，生成的檔案會自動放到這裡',
+      action: '去對話，生成第一個檔案',
+      examplesTitle: '可以照著這樣說：',
+      examples: {
+        e1: '幫我把今天的會議內容整理成一份報告文件',
+        e2: '做一張本月銷售資料彙總表格',
+        e3: '把這份方案做成一份 10 頁的簡報'
+      }
     },
     noMatches: {
-      title: '沒有比對的檔案',
-      description: '換個關鍵字或檔案類型試試'
+      title: '沒有找到相關檔案',
+      description: '換個關鍵字，或點「全部」再看看'
     }
   }
 }

@@ -641,7 +641,7 @@ export default {
     agents: '智能体',
     automations: '自动化',
     meetings: '会议纪要',
-    artifacts: '产物',
+    artifacts: '成果文件',
     organizations: '共享空间',
     newChat: '新对话',
     settings: '系统设置',

@@ -51,7 +51,7 @@ export default {
     agents: 'エージェント',
     automations: 'オートメーション',
     meetings: '議事録',
-    artifacts: '成果物',
+    artifacts: '成果ファイル',
     organizations: '共有スペース',
     newChat: '新しいチャット',
     settings: 'システム設定',
