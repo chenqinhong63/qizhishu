@@ -67,12 +67,14 @@
         :title="$t('artifactLibrary.empty.title')"
         :description="$t('artifactLibrary.empty.description')"
       >
-        <t-button theme="primary" @click="goChat">{{ $t('artifactLibrary.empty.action') }}</t-button>
-        <div class="empty-examples">
-          <p class="empty-examples__title">{{ $t('artifactLibrary.empty.examplesTitle') }}</p>
-          <ul class="empty-examples__list">
-            <li v-for="n in 3" :key="n">{{ $t('artifactLibrary.empty.examples.e' + n) }}</li>
-          </ul>
+        <div class="empty-actions">
+          <t-button theme="primary" @click="goChat">{{ $t('artifactLibrary.empty.action') }}</t-button>
+          <div class="empty-examples">
+            <p class="empty-examples__title">{{ $t('artifactLibrary.empty.examplesTitle') }}</p>
+            <ul class="empty-examples__list">
+              <li v-for="n in 3" :key="n">{{ $t('artifactLibrary.empty.examples.e' + n) }}</li>
+            </ul>
+          </div>
         </div>
       </EmptyState>
 
@@ -532,6 +534,13 @@ onBeforeUnmount(() => {
   color: var(--td-text-color-secondary);
   font-size: var(--app-text-base);
   line-height: 20px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
 }
 
 .empty-examples {
