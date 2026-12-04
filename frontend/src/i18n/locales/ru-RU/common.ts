@@ -640,6 +640,7 @@ export default {
     knowledgeBase: 'База знаний',
     agents: 'Агенты',
     automations: 'Автоматизации',
+    meetings: 'Протоколы встреч',
     artifacts: 'Артефакты',
     organizations: 'Общие пространства',
     newChat: 'Новый диалог',

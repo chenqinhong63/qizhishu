@@ -640,6 +640,7 @@ export default {
     knowledgeBase: '知识库',
     agents: '智能体',
     automations: '自动化',
+    meetings: '会议纪要',
     artifacts: '产物',
     organizations: '共享空间',
     newChat: '新对话',

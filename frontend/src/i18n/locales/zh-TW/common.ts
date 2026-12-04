@@ -640,6 +640,7 @@ export default {
     knowledgeBase: '知識庫',
     agents: '智慧代理',
     automations: '自動化',
+    meetings: '會議紀要',
     artifacts: '產物',
     organizations: '共享空間',
     newChat: '新對話',

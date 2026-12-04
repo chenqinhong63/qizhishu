@@ -151,6 +151,18 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
+          path: "meetings",
+          name: "meetingList",
+          component: () => import("../views/meeting/MeetingList.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "meetings/:meetingId",
+          name: "meetingDetail",
+          component: () => import("../views/meeting/MeetingWorkbench.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
           path: "agents",
           name: "agentList",
           component: () => import("../views/agent/AgentList.vue"),

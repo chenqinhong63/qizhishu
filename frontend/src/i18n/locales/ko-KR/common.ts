@@ -640,6 +640,7 @@ export default {
     knowledgeBase: '지식베이스',
     agents: '에이전트',
     automations: '자동화',
+    meetings: '회의록',
     artifacts: '산출물',
     organizations: '공유 공간',
     newChat: '새 대화',

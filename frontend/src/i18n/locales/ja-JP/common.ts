@@ -50,6 +50,7 @@ export default {
     knowledgeBase: 'ナレッジベース',
     agents: 'エージェント',
     automations: 'オートメーション',
+    meetings: '議事録',
     artifacts: '成果物',
     organizations: '共有スペース',
     newChat: '新しいチャット',

@@ -7,6 +7,7 @@ import datasource from './ja-JP/datasource.ts'
 import model from './ja-JP/model.ts'
 import settings from './ja-JP/settings.ts'
 import system from './ja-JP/system.ts'
+import meeting from './ja-JP/meeting.ts'
 
 export default {
   ...common,
@@ -18,4 +19,5 @@ export default {
   ...model,
   ...settings,
   ...system,
+  ...meeting,
 }

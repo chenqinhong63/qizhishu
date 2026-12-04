@@ -50,6 +50,7 @@ export default {
     knowledgeBase: 'Knowledge Base',
     agents: 'Agents',
     automations: 'Automations',
+    meetings: 'Meeting Minutes',
     artifacts: 'Artifacts',
     organizations: 'Shared Spaces',
     newChat: 'New Chat',

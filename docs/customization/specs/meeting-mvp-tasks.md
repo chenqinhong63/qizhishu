@@ -221,6 +221,16 @@ flowchart LR
 - **前置依赖**：T7
 - **输入 / 输出**：输入为 `meeting-mvp-api.md`；输出为可浏览、筛选、新建、删除会议的前端页面
 - **完成标准**：`npm run type-check` 通过；可在左侧菜单进入「会议纪要」并完成新建与多维筛选
+- **实际修改文件补充**：新增 `frontend/src/api/meetingShared.ts`（不依赖 HTTP 客户端的常量与 `buildMeetingListParams`，`meeting.ts` 再导出）、`frontend/src/views/meeting/meetingListState.ts` 与其单测 `meetingListState.test.ts`、占位页 `frontend/src/views/meeting/MeetingWorkbench.vue`（T9 替换主体，路由与加载/404/错误态已就位）、菜单图标 `assets/img/meeting.svg` / `meeting-green.svg`；修改 `stores/menu.ts`、`i18n/locales/domains.ts`、6 种语言的 `meeting.ts`（新）与 `common.ts`（`menu.meetings`）及各语言入口文件。**未改 `package.json` 与锁文件。**
+- **设计决定（实现中确认）**：
+  - **纯逻辑拆出便于单测**：`node:test`（`tsx --test`）不解析 `@/` 别名，且不能加载依赖 axios/浏览器环境的 `utils/request`。所以会被单测的运行时代码放在 `meetingShared.ts` / `meetingListState.ts`，后者对值导入用相对路径、对类型导入仍用 `@/`（类型导入会被擦除）。T9 新增的可测逻辑沿用这一约定。
+  - **列表请求防乱序**：用递增序号，只有最新请求能写入页面，避免关键词输入或快速翻页时旧响应覆盖新响应；关键词 300ms 防抖，其余筛选立即生效并回到第 1 页；删除最后一页的最后一行后自动回退到有效页。
+  - **自动刷新**：列表里存在 `generating` / `archiving` 的行时每 4 秒静默刷新一次（失败不清空列表、不弹错）；没有进行中的行时停止。
+  - **删除按钮**只对创建人或 Admin 显示（仅界面可见性，授权以服务端为准）；新建按钮要求 Contributor。
+  - **新建对话框**：标题必填，长度上限与服务端一致（按 Unicode 码点计数，转写文本 100000）；可导入 `.txt/.md`（已有内容时追加而不是覆盖；超限给提示不写入）；成功后直接进入该会议详情页。
+  - **TDesign `t-input` 的 `id` 落在外层容器**而不是 `<input>` 上，`<label for>` 关联不到，所以表单控件用 `aria-label` 命名。
+- **浏览器冒烟（本机 Vite + 真实后端，临时用户）**：侧边栏出现并高亮「会议纪要」；列表 12 条分页（10/页）；关键词过滤（4 条命中）；无匹配时显示「没有符合筛选条件的会议 / 重置筛选」；空标题提交显示「请输入会议标题」；创建后跳转详情占位页；访问不存在的会议 ID 显示「该会议不存在或已被删除」；第 2 页只剩 1 行时删除该行后自动回到第 1 页（总数 11→10）；后台触发生成后列表在无人操作下从「生成中」自动变为「待审阅」。冒烟用户/会议已清理。
+  - **自动化验证**：`meetingListState` 10 个单测、`npm run check-i18n`（6 种语言键一致）、`npm run type-check`、`npm run build` 均通过；与菜单/路由相关的 50 个既有测试通过。
 - **测试方法**：`cd frontend && npm run type-check && npx tsx --test` + 浏览器冒烟验证
 - **是否影响原有功能**：极低（仅在侧边栏与路由追加入口）
 
