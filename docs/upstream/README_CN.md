@@ -1,8 +1,10 @@
+> 本文件是上游项目 Tencent/WeKnora 的原始 README，仅作归档参考。企知枢项目说明见仓库根目录 [README.md](../../README.md)。
+
 <p align="center">
   <a href="https://weknora.weixin.qq.com">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/hero-cn-dark.svg">
-      <img src="./docs/images/readme/hero-cn-light.svg" alt="WeKnora：帮你找到答案，并将知识付诸实践。腾讯开源的企业级知识管理框架，汇集团队资料，用于知识问答、任务执行和 Wiki 整理。" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/hero-cn-dark.svg">
+      <img src="../../docs/images/readme/hero-cn-light.svg" alt="WeKnora：帮你找到答案，并将知识付诸实践。腾讯开源的企业级知识管理框架，汇集团队资料，用于知识问答、任务执行和 Wiki 整理。" width="100%">
     </picture>
   </a>
 </p>
@@ -10,8 +12,8 @@
 <p align="center">
   <a href="https://weknora.weixin.qq.com"><img alt="官方网站" src="https://img.shields.io/badge/官网-weknora.weixin.qq.com-b8863b?style=flat-square&labelColor=101f38"></a>
   <a href="https://weknora.weixin.qq.com/docs/"><img alt="产品文档" src="https://img.shields.io/badge/文档-阅读-b8863b?style=flat-square&labelColor=101f38"></a>
-  <a href="./CHANGELOG.md"><img alt="版本" src="https://img.shields.io/badge/release-v0.9.1-b8863b?style=flat-square&labelColor=101f38"></a>
-  <a href="./LICENSE"><img alt="许可证" src="https://img.shields.io/badge/license-MIT-b8863b?style=flat-square&labelColor=101f38"></a>
+  <a href="../../CHANGELOG.md"><img alt="版本" src="https://img.shields.io/badge/release-v0.9.1-b8863b?style=flat-square&labelColor=101f38"></a>
+  <a href="../../LICENSE"><img alt="许可证" src="https://img.shields.io/badge/license-MIT-b8863b?style=flat-square&labelColor=101f38"></a>
   <a href="https://github.com/Tencent/WeKnora/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Tencent/WeKnora?style=flat-square&labelColor=101f38&color=b8863b"></a>
   <br/>
   <a href="https://chatbot.weixin.qq.com"><img alt="微信对话开放平台" src="https://img.shields.io/badge/微信对话-开放平台-07c160?style=flat-square&labelColor=101f38&logo=wechat&logoColor=white"></a>
@@ -21,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="./README.md">English</a> · <b>简体中文</b> · <a href="./README_JA.md">日本語</a> · <a href="./README_KO.md">한국어</a>
+  <a href="./README_EN.md">English</a> · <b>简体中文</b> · <a href="./README_JA.md">日本語</a> · <a href="./README_KO.md">한국어</a>
 </p>
 
 <p align="center">
@@ -49,8 +51,8 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 查询资料用 RAG，处理多步任务用 Agent，整理知识用 Wiki。三种能力共享同一知识库。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/capabilities-cn-dark.svg">
-  <img src="./docs/images/readme/capabilities-cn-light.svg" alt="01 RAG：回答有据可查，混合检索、多模态解析、原文引用。02 Agent：用知识和工具完成任务，多步推理、技能与沙箱、本机浏览器、MCP 工具、长期记忆。03 Wiki：把文档整理成 Wiki，自动组织、知识图谱、版本回滚。" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/capabilities-cn-dark.svg">
+  <img src="../../docs/images/readme/capabilities-cn-light.svg" alt="01 RAG：回答有据可查，混合检索、多模态解析、原文引用。02 Agent：用知识和工具完成任务，多步推理、技能与沙箱、本机浏览器、MCP 工具、长期记忆。03 Wiki：把文档整理成 Wiki，自动组织、知识图谱、版本回滚。" width="100%">
 </picture>
 
 **Agent 的工具箱。** 技能可从 ClawHub / SkillHub / Git / ZIP 安装，在会话级持久的 Docker / E2B / Cube 沙箱中运行，对话旁可打开交互式终端与图形桌面。借助 BrowserSkill 扩展，Agent 可以操作用户自己的 Chrome / Edge；外部 MCP 服务（支持 OAuth）可以接入，并按工具逐个启用。
@@ -69,21 +71,21 @@ https://github.com/user-attachments/assets/de0e490a-e738-405e-bb3a-64b63edd7278
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="./website-docs/homepage/public/docs/_home/brands/wechat-dialog.png" width="28" height="28" alt=""><br/>
+      <img src="../../website-docs/homepage/public/docs/_home/brands/wechat-dialog.png" width="28" height="28" alt=""><br/>
       <sub>在线使用</sub><br/>
       <b>微信对话开放平台</b><br/>
       在线管理知识库，将问答服务接入公众号、小程序等微信场景。<br/><br/>
       <a href="https://chatbot.weixin.qq.com/login">进入平台 →</a>
     </td>
     <td width="33%" valign="top">
-      <img src="./website-docs/homepage/public/docs/_home/brands/tencent-cloud.ico" width="28" height="28" alt=""><br/>
+      <img src="../../website-docs/homepage/public/docs/_home/brands/tencent-cloud.ico" width="28" height="28" alt=""><br/>
       <sub>云端部署</sub><br/>
       <b>腾讯云轻量应用服务器</b><br/>
       通过应用模板部署 WeKnora，在自己的云服务器上运行。<br/><br/>
       <a href="https://mc.tencent.com/s69nKCVz">前往腾讯云部署 →</a>
     </td>
     <td width="33%" valign="top">
-      <img src="./docs/images/readme/icons/server.svg" width="28" height="28" alt=""><br/>
+      <img src="../../docs/images/readme/icons/server.svg" width="28" height="28" alt=""><br/>
       <sub>自行部署</sub><br/>
       <b>部署到自己的环境</b><br/>
       使用 Docker 或 Kubernetes 部署，自行配置模型、存储和网络。<br/><br/>
@@ -151,8 +153,8 @@ docker compose up -d    # 用新镜像重建容器
 | 方式 | 适用场景 |
 |------|----------|
 | **Docker Compose** | 上面的标准部署，功能完整，多服务 |
-| **Kubernetes (Helm)** | 生产集群；Chart 位于 [`helm/`](./helm) |
-| **Lite 单二进制** | 本机或低资源环境，零外部依赖（SQLite + 内存队列）；与标准版的差异见 [Lite 与标准版区别](./docs/LITE.md) |
+| **Kubernetes (Helm)** | 生产集群；Chart 位于 [`helm/`](../../helm) |
+| **Lite 单二进制** | 本机或低资源环境，零外部依赖（SQLite + 内存队列）；与标准版的差异见 [Lite 与标准版区别](../../docs/LITE.md) |
 | **桌面应用** | 带图形界面的 Lite 运行时，免登录启动，macOS 上提供本机沙箱；尚未提供安装包，需自行构建 |
 
 全部部署形态、硬件要求与常见拓扑见[安装部署](https://weknora.weixin.qq.com/docs/01-getting-started/02-installation)。
@@ -243,7 +245,7 @@ docker compose up -d    # 用新镜像重建容器
 - **v0.3.0** —— 共享空间；Agent Skills + 沙盒执行；自定义 Agent；数据分析 Agent；思考模式；Bing / Google 搜索；API Key 认证；Helm Chart；韩语 i18n；Qdrant。
 - **v0.2.0** —— Agent 模式（ReACT）；多类型知识库（FAQ + 文档）；对话策略配置；DuckDuckGo 网页搜索；MCP 工具集成；全新 UI + Agent 模式切换；MQ 异步任务管理。
 
-完整变更记录见 [`CHANGELOG.md`](./CHANGELOG.md)。
+完整变更记录见 [`CHANGELOG.md`](../../CHANGELOG.md)。
 
 </details>
 
@@ -253,10 +255,10 @@ docker compose up -d    # 用新镜像重建容器
 
 **两种提问方式。** 快速问答基于知识库做 RAG 检索作答，并标注引用来源；智能推理由智能体规划多步任务，检索、阅读文档、调用工具与技能，每一步都在对话中展示。 [文档 →](https://weknora.weixin.qq.com/docs/03-features/18-chat-experience)
 
-<a href="./docs/images/readme/spotlight-qa-light.webp">
+<a href="../../docs/images/readme/spotlight-qa-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-qa-dark.webp">
-  <img src="./docs/images/readme/spotlight-qa-light.webp" alt="快速问答与智能推理" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-qa-dark.webp">
+  <img src="../../docs/images/readme/spotlight-qa-light.webp" alt="快速问答与智能推理" width="100%">
 </picture>
 </a>
 
@@ -264,10 +266,10 @@ docker compose up -d    # 用新镜像重建容器
 
 **操作你电脑上的浏览器。** 借助腾讯开源的 BrowserSkill 扩展，智能体直接在你的 Chrome 或 Edge 中打开网页、填写表单；遇到登录或验证码时交给你。 [文档 →](https://weknora.weixin.qq.com/docs/05-clients/09-local-browser)
 
-<a href="./docs/images/readme/spotlight-browser-light.webp">
+<a href="../../docs/images/readme/spotlight-browser-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-browser-dark.webp">
-  <img src="./docs/images/readme/spotlight-browser-light.webp" alt="本机浏览器" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-browser-dark.webp">
+  <img src="../../docs/images/readme/spotlight-browser-light.webp" alt="本机浏览器" width="100%">
 </picture>
 </a>
 
@@ -275,10 +277,10 @@ docker compose up -d    # 用新镜像重建容器
 
 **运行技能，生成文件。** 支持 Docker、E2B、Cube。同一会话的多轮任务共用一个工作区，生成的文件可预览和下载；还可以在对话旁打开图形桌面或交互终端，查看智能体的每一步操作，必要时亲自接手。 [文档 →](https://weknora.weixin.qq.com/docs/03-features/22-skills-sandbox)
 
-<a href="./docs/images/readme/spotlight-sandbox-light.webp">
+<a href="../../docs/images/readme/spotlight-sandbox-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-sandbox-dark.webp">
-  <img src="./docs/images/readme/spotlight-sandbox-light.webp" alt="技能与沙箱" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-sandbox-dark.webp">
+  <img src="../../docs/images/readme/spotlight-sandbox-light.webp" alt="技能与沙箱" width="100%">
 </picture>
 </a>
 
@@ -286,10 +288,10 @@ docker compose up -d    # 用新镜像重建容器
 
 **智能体可用的工具。** 接入外部 MCP 服务，逐个选择启用哪些工具、哪些调用需要审批；从 ClawHub、SkillHub、Git 或 ZIP 安装技能，在空间内统一管理，供各个沙箱复用。 [文档 →](https://weknora.weixin.qq.com/docs/03-features/22-skills-sandbox)
 
-<a href="./docs/images/readme/spotlight-toolbox-light.webp">
+<a href="../../docs/images/readme/spotlight-toolbox-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-toolbox-dark.webp">
-  <img src="./docs/images/readme/spotlight-toolbox-light.webp" alt="工具箱：MCP 服务与技能" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-toolbox-dark.webp">
+  <img src="../../docs/images/readme/spotlight-toolbox-light.webp" alt="工具箱：MCP 服务与技能" width="100%">
 </picture>
 </a>
 
@@ -297,10 +299,10 @@ docker compose up -d    # 用新镜像重建容器
 
 **把文档整理成可浏览的 Wiki。** 开启 Wiki 后，从知识库文档中提取人物、产品和概念，生成带来源引用的页面，按目录浏览；在知识图谱中查看页面之间的关系，页面可直接编辑，改动可回溯。 [文档 →](https://weknora.weixin.qq.com/docs/03-features/14-wiki)
 
-<a href="./docs/images/readme/spotlight-wiki-light.webp">
+<a href="../../docs/images/readme/spotlight-wiki-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-wiki-dark.webp">
-  <img src="./docs/images/readme/spotlight-wiki-light.webp" alt="自动 Wiki" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-wiki-dark.webp">
+  <img src="../../docs/images/readme/spotlight-wiki-light.webp" alt="自动 Wiki" width="100%">
 </picture>
 </a>
 
@@ -308,19 +310,19 @@ docker compose up -d    # 用新镜像重建容器
 
 **追踪与运行监控。** Langfuse 追踪智能体每一步的推理、工具调用与 Token 用量；文档解析时间线逐阶段展示进度；任务队列面板列出排队与失败的任务。 [文档 →](https://weknora.weixin.qq.com/docs/03-features/16-observability)
 
-<a href="./docs/images/readme/spotlight-observability-light.webp">
+<a href="../../docs/images/readme/spotlight-observability-light.webp">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/spotlight-observability-dark.webp">
-  <img src="./docs/images/readme/spotlight-observability-light.webp" alt="可观测性" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/spotlight-observability-dark.webp">
+  <img src="../../docs/images/readme/spotlight-observability-light.webp" alt="可观测性" width="100%">
 </picture>
 </a>
 
 ## 架构设计
 
-<a href="./docs/images/readme/architecture-cn-light.svg">
+<a href="../../docs/images/readme/architecture-cn-light.svg">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/architecture-cn-dark.svg">
-  <img src="./docs/images/readme/architecture-cn-light.svg" alt="WeKnora 架构：客户端与渠道接入 WeKnora 主服务，RAG 问答、Agent 推理与自动 Wiki 共享同一条知识处理流水线；主服务调用运行时服务，数据存放在 PostgreSQL、Redis 及可选存储中" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/readme/architecture-cn-dark.svg">
+  <img src="../../docs/images/readme/architecture-cn-light.svg" alt="WeKnora 架构：客户端与渠道接入 WeKnora 主服务，RAG 问答、Agent 推理与自动 Wiki 共享同一条知识处理流水线；主服务调用运行时服务，数据存放在 PostgreSQL、Redis 及可选存储中" width="100%">
 </picture>
 </a>
 
@@ -356,16 +358,16 @@ docker compose up -d    # 用新镜像重建容器
 
 | | 客户端 | 用途 |
 |:-:|--------|------|
-| <img src="./docs/images/readme/icons/terminal.svg" width="22" height="22" alt=""> | [**命令行 `weknora`**](./cli/README.md) | Agent 优先的命令行，覆盖完整 API，附带精选 MCP 工具面与内置 Agent Skills |
-| <img src="./docs/images/readme/icons/plug.svg" width="22" height="22" alt=""> | [**内置 MCP Server**](https://weknora.weixin.qq.com/docs/03-features/08-mcp) | 通过 Streamable HTTP 把知识库开放给 Cursor、Claude 等 MCP 客户端；[`mcp-server/`](./mcp-server/MCP_CONFIG.md) 下的 Python 服务已弃用 |
-| <img src="./website-docs/homepage/public/docs/_home/brands/browserskill.png" width="22" height="22" alt=""> | [**本地浏览器（BrowserSkill）**](https://weknora.weixin.qq.com/docs/05-clients/09-local-browser) | 让智能体操作用户自己的 Chrome / Edge |
-| <img src="./website-docs/homepage/public/docs/_home/brands/chrome.svg" width="22" height="22" alt=""> | [**Chrome 插件**](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd) | 在浏览器中选中文本、图片或整个页面，一键保存为知识条目，无需复制粘贴或手动上传文件 |
-| <img src="./docs/images/readme/icons/phone.svg" width="22" height="22" alt=""> | [**微信小程序**](./miniprogram/README.md) | 轻量移动端：配置 WeKnora API、选择知识库、导入 URL，并在微信内向知识库提问 |
-| <img src="./docs/images/readme/icons/skills.svg" width="22" height="22" alt=""> | [**ClawHub Skill**](https://clawhub.ai/lyingbug/weknora) | 发布在 ClawHub 上的 WeKnora 技能，通过 REST API 导入文档、混合检索与管理知识条目 |
-| <img src="./website-docs/homepage/public/docs/_home/brands/deepseek-color.svg" width="22" height="22" alt=""> | [**DeepSeek Harness 插件**](https://www.npmjs.com/package/@wxg-prc-cpg/dsh-weknora) | 让 `dsh` Agent 列出知识库、检索和读取文档而不修改知识库内容，也可以在 WeKnora 会话中提问 |
-| <img src="./docs/images/readme/icons/code.svg" width="22" height="22" alt=""> | [**网站嵌入 Widget**](https://weknora.weixin.qq.com/docs/03-features/13-embed-channel) | 将智能体发布到外部站点 |
-| <img src="./docs/images/readme/icons/braces.svg" width="22" height="22" alt=""> | [**Go SDK**](https://weknora.weixin.qq.com/docs/05-clients/03-go-sdk) | 知识库、文档、会话等资源的 CRUD 与 SSE 流式问答 |
-| <img src="./website-docs/homepage/public/docs/_home/brands/wechat-dialog.png" width="22" height="22" alt=""> | [**微信对话开放平台**](https://chatbot.weixin.qq.com) | 基于 WeKnora 的托管问答平台，上传知识即可在微信内发布问答服务，无需写代码 |
+| <img src="../../docs/images/readme/icons/terminal.svg" width="22" height="22" alt=""> | [**命令行 `weknora`**](../../cli/README.md) | Agent 优先的命令行，覆盖完整 API，附带精选 MCP 工具面与内置 Agent Skills |
+| <img src="../../docs/images/readme/icons/plug.svg" width="22" height="22" alt=""> | [**内置 MCP Server**](https://weknora.weixin.qq.com/docs/03-features/08-mcp) | 通过 Streamable HTTP 把知识库开放给 Cursor、Claude 等 MCP 客户端；[`mcp-server/`](../../mcp-server/MCP_CONFIG.md) 下的 Python 服务已弃用 |
+| <img src="../../website-docs/homepage/public/docs/_home/brands/browserskill.png" width="22" height="22" alt=""> | [**本地浏览器（BrowserSkill）**](https://weknora.weixin.qq.com/docs/05-clients/09-local-browser) | 让智能体操作用户自己的 Chrome / Edge |
+| <img src="../../website-docs/homepage/public/docs/_home/brands/chrome.svg" width="22" height="22" alt=""> | [**Chrome 插件**](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd) | 在浏览器中选中文本、图片或整个页面，一键保存为知识条目，无需复制粘贴或手动上传文件 |
+| <img src="../../docs/images/readme/icons/phone.svg" width="22" height="22" alt=""> | [**微信小程序**](../../miniprogram/README.md) | 轻量移动端：配置 WeKnora API、选择知识库、导入 URL，并在微信内向知识库提问 |
+| <img src="../../docs/images/readme/icons/skills.svg" width="22" height="22" alt=""> | [**ClawHub Skill**](https://clawhub.ai/lyingbug/weknora) | 发布在 ClawHub 上的 WeKnora 技能，通过 REST API 导入文档、混合检索与管理知识条目 |
+| <img src="../../website-docs/homepage/public/docs/_home/brands/deepseek-color.svg" width="22" height="22" alt=""> | [**DeepSeek Harness 插件**](https://www.npmjs.com/package/@wxg-prc-cpg/dsh-weknora) | 让 `dsh` Agent 列出知识库、检索和读取文档而不修改知识库内容，也可以在 WeKnora 会话中提问 |
+| <img src="../../docs/images/readme/icons/code.svg" width="22" height="22" alt=""> | [**网站嵌入 Widget**](https://weknora.weixin.qq.com/docs/03-features/13-embed-channel) | 将智能体发布到外部站点 |
+| <img src="../../docs/images/readme/icons/braces.svg" width="22" height="22" alt=""> | [**Go SDK**](https://weknora.weixin.qq.com/docs/05-clients/03-go-sdk) | 知识库、文档、会话等资源的 CRUD 与 SSE 流式问答 |
+| <img src="../../website-docs/homepage/public/docs/_home/brands/wechat-dialog.png" width="22" height="22" alt=""> | [**微信对话开放平台**](https://chatbot.weixin.qq.com) | 基于 WeKnora 的托管问答平台，上传知识即可在微信内发布问答服务，无需写代码 |
 
 ### 命令行工具
 
@@ -380,7 +382,7 @@ weknora doc upload notes.md
 weknora chat "总结一下设计文档"
 ```
 
-在无界面 / CI 场景下，设置 `WEKNORA_API_KEY` 与 `WEKNORA_HOST` 即可跳过 `auth login`，不会有凭据写入磁盘。安装与 5 分钟上手见 [`cli/README.md`](./cli/README.md)，AI Agent 依赖的操作约定见 [`cli/AGENTS.md`](./cli/AGENTS.md)。
+在无界面 / CI 场景下，设置 `WEKNORA_API_KEY` 与 `WEKNORA_HOST` 即可跳过 `auth login`，不会有凭据写入磁盘。安装与 5 分钟上手见 [`cli/README.md`](../../cli/README.md)，AI Agent 依赖的操作约定见 [`cli/AGENTS.md`](../../cli/AGENTS.md)。
 
 ## 文档
 
@@ -412,7 +414,7 @@ make dev-frontend   # 启动前端（新终端）
 
 详细说明见[开发环境快速入门](https://weknora.weixin.qq.com/docs/06-development/01-dev-guide)。
 
-文档站与产品主页的源码位于 [`website-docs/`](./website-docs/README.md)。使用 Node.js 24 运行 `cd website-docs && npm run setup && npm run build && npm run preview` 即可同时预览两者；统一的静态产物在 `/` 提供主页、在 `/docs/` 提供文档。Nginx 与 Docker 部署方式见该目录的 README。
+文档站与产品主页的源码位于 [`website-docs/`](../../website-docs/README.md)。使用 Node.js 24 运行 `cd website-docs && npm run setup && npm run build && npm run preview` 即可同时预览两者；统一的静态产物在 `/` 提供主页、在 `/docs/` 提供文档。Nginx 与 Docker 部署方式见该目录的 README。
 
 ## 贡献指南
 
@@ -457,4 +459,4 @@ make test
 
 ## 许可证
 
-本项目基于 [MIT](./LICENSE) 协议发布。你可以自由使用、修改和分发本项目代码，但需保留原始版权声明。
+本项目基于 [MIT](../../LICENSE) 协议发布。你可以自由使用、修改和分发本项目代码，但需保留原始版权声明。

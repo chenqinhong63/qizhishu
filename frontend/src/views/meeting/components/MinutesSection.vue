@@ -292,8 +292,8 @@ defineExpose({ finishEdit })
   background: var(--td-bg-color-container);
 
   &.is-conflict {
-    border-color: var(--td-warning-color-4, #f0b86b);
-    background: var(--td-warning-color-1, #fff8ec);
+    border-color: var(--td-warning-color-4);
+    background: var(--td-warning-color-1);
   }
 }
 

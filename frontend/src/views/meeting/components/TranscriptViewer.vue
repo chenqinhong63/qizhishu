@@ -188,9 +188,9 @@ defineExpose({ finishEdit })
 .transcript__evidence {
   flex-shrink: 0;
   padding: 8px 10px;
-  border: 1px solid var(--td-warning-color-3, #f5d6a0);
+  border: 1px solid var(--td-warning-color-3);
   border-radius: var(--app-radius-sm);
-  background: var(--td-warning-color-1, #fff8ec);
+  background: var(--td-warning-color-1);
   font-size: var(--app-text-sm, 12px);
 }
 
@@ -225,7 +225,7 @@ defineExpose({ finishEdit })
   padding: 6px 0;
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-page, var(--td-bg-color-container));
+  background: var(--td-bg-color-page);
   font-size: var(--app-text-base);
   line-height: 22px;
 
@@ -244,7 +244,7 @@ defineExpose({ finishEdit })
   contain-intrinsic-size: auto 22px;
 
   &.is-hit {
-    background: var(--td-warning-color-2, #fdebc8);
+    background: var(--td-warning-color-2);
   }
 }
 

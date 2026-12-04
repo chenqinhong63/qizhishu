@@ -45,7 +45,7 @@ const label = computed(() => {
   gap: 4px;
   padding: 1px 8px;
   border: 1px solid var(--td-component-stroke);
-  border-radius: 999px;
+  border-radius: var(--app-radius-pill);
   background: var(--td-bg-color-container);
   color: var(--td-text-color-secondary);
   font: inherit;

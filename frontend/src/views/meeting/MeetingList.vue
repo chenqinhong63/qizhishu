@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
   &:focus-visible {
     outline: 2px solid var(--td-brand-color);
     outline-offset: 2px;
-    border-radius: 2px;
+    border-radius: var(--app-radius-xs);
   }
 }
 
