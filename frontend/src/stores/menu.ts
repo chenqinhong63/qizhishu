@@ -6,6 +6,7 @@ import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import type { DeploymentCapabilityKey } from '@/config/deploymentCapabilities'
 import type { QuestionOrigin } from '@/utils/questionOrigin'
 import { getPendingContributionCount } from '@/api/contribution'
+import { getPendingGapCount } from '@/api/operating'
 
 type MenuChild = Record<string, any>
 
@@ -32,6 +33,7 @@ export const useMenuStore = defineStore('menuStore', () => {
       children: createMenuChildren()
     },
     { title: '', titleKey: 'menu.overview', icon: 'overview', path: 'overview' },
+    { title: '', titleKey: 'menu.gaps', icon: 'overview', path: 'gaps' },
     { title: '', titleKey: 'menu.knowledgeBase', icon: 'zhishiku', path: 'knowledge-bases' },
     // Artifacts only exist where skills run in a sandbox.
     { title: '', titleKey: 'menu.artifacts', icon: 'artifact', path: 'artifacts', requiredCapability: 'settings.sandbox' },
@@ -99,6 +101,9 @@ export const useMenuStore = defineStore('menuStore', () => {
       if (item.path === 'overview' && !authStore.hasRole('admin')) {
         return false
       }
+      if (item.path === 'gaps' && !authStore.hasRole('admin')) {
+        return false
+      }
       if (!deploymentCapabilities.isSupported(item.requiredCapability)) {
         return false
       }
@@ -113,6 +118,15 @@ export const useMenuStore = defineStore('menuStore', () => {
       pendingContributionCount.value = await getPendingContributionCount()
     } catch {
       pendingContributionCount.value = 0
+    }
+  }
+
+  const pendingGapCount = ref(0)
+  const refreshPendingGaps = async () => {
+    try {
+      pendingGapCount.value = await getPendingGapCount()
+    } catch {
+      pendingGapCount.value = 0
     }
   }
 
@@ -182,6 +196,8 @@ export const useMenuStore = defineStore('menuStore', () => {
     visibleMenuArr,
     pendingContributionCount,
     refreshPendingContributions,
+    pendingGapCount,
+    refreshPendingGaps,
     isFirstSession,
     firstQuery,
     firstMentionedItems,

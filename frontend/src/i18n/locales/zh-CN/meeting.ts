@@ -47,6 +47,17 @@ export default {
       emptyHint: '新建会议并粘贴转写文本，即可生成会议纪要。',
       noMatch: '没有符合筛选条件的会议'
     },
+    board: {
+      meetings: '会议',
+      actions: '待办看板',
+      assignee: '负责人',
+      status: '进度',
+      overdueOnly: '只看逾期',
+      empty: '没有符合条件的待办',
+      item: '待办',
+      meeting: '来源会议',
+      due: '截止日期',
+    },
     actions: {
       open: '打开',
       delete: '删除'

@@ -48,6 +48,17 @@ export default {
       emptyHint: '会議を作成して文字起こしを貼り付けると、議事録を生成できます。',
       noMatch: '条件に一致する会議がありません'
     },
+    board: {
+      meetings: '会議',
+      actions: '対応ボード',
+      assignee: '担当',
+      status: '進捗',
+      overdueOnly: '期限切れのみ',
+      empty: '条件に一致する対応はありません',
+      item: '対応',
+      meeting: '会議',
+      due: '期限',
+    },
     actions: {
       open: '開く',
       delete: '削除'

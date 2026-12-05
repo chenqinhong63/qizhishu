@@ -18,7 +18,7 @@ import (
 //
 // None of these routes is declared for API keys, so the API-key gate denies
 // them by default: a meeting belongs to a signed-in creator.
-func RegisterMeetingRoutes(r *gin.RouterGroup, h *handler.MeetingHandler, g *rbacGuards) {
+func RegisterMeetingRoutes(r *gin.RouterGroup, h *handler.MeetingHandler, board *handler.OperatingHandler, g *rbacGuards) {
 	if h == nil {
 		return
 	}
@@ -28,6 +28,9 @@ func RegisterMeetingRoutes(r *gin.RouterGroup, h *handler.MeetingHandler, g *rba
 	{
 		meetings.POST("", g.Contributor(), h.CreateMeeting)
 		meetings.GET("", g.Viewer(), h.ListMeetings)
+		if board != nil {
+			meetings.GET("/action-items", g.Viewer(), board.ListActionItems)
+		}
 		meetings.GET("/:id", g.Viewer(), h.GetMeeting)
 		meetings.PUT("/:id", owned, h.UpdateMeeting)
 		meetings.DELETE("/:id", owned, h.DeleteMeeting)

@@ -48,6 +48,17 @@ export default {
       emptyHint: 'Create a meeting and paste its transcript to generate minutes.',
       noMatch: 'No meetings match the filters'
     },
+    board: {
+      meetings: 'Meetings',
+      actions: 'Action board',
+      assignee: 'Owner',
+      status: 'Progress',
+      overdueOnly: 'Overdue only',
+      empty: 'No action items match the filters',
+      item: 'Action',
+      meeting: 'Meeting',
+      due: 'Due',
+    },
     actions: {
       open: 'Open',
       delete: 'Delete'

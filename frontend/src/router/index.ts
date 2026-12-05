@@ -132,6 +132,12 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
         },
         {
+          path: "gaps",
+          name: "knowledgeGaps",
+          component: () => import("../views/gaps/GapQueue.vue"),
+          meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
+        },
+        {
           path: "knowledge-bases",
           name: "knowledgeBaseList",
           component: () => import("../views/knowledge/KnowledgeBaseList.vue"),

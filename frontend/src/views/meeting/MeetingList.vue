@@ -22,7 +22,7 @@
             :loading="loading"
             :title="t('common.refresh')"
             :aria-label="t('common.refresh')"
-            @click="load()"
+            @click="tab === 'actions' ? loadBoard() : load()"
           >
             <template #icon><t-icon name="refresh" size="16px" /></template>
           </t-button>
@@ -42,7 +42,39 @@
       <p class="meeting-page__subtitle" style="--wails-draggable: drag">{{ t('meeting.description') }}</p>
     </header>
 
-    <section class="meeting-page__filters" :aria-label="t('meeting.filters.reset')">
+    <div class="meeting-page__tabs" role="tablist">
+      <button type="button" role="tab" :aria-selected="tab === 'meetings'" :class="{ 'is-active': tab === 'meetings' }" @click="tab = 'meetings'">{{ t('meeting.board.meetings') }}</button>
+      <button type="button" role="tab" :aria-selected="tab === 'actions'" :class="{ 'is-active': tab === 'actions' }" @click="tab = 'actions'">{{ t('meeting.board.actions') }}</button>
+    </div>
+
+    <section v-if="tab === 'actions'" class="meeting-board">
+      <div class="meeting-page__filters">
+        <t-input v-model="board.assignee" class="meeting-page__filter" clearable :placeholder="t('meeting.board.assignee')" :aria-label="t('meeting.board.assignee')" />
+        <t-input v-model="board.department" class="meeting-page__filter" clearable :placeholder="t('meeting.filters.department')" :aria-label="t('meeting.filters.department')" />
+        <t-select v-model="board.status" class="meeting-page__filter" clearable :placeholder="t('meeting.board.status')" :aria-label="t('meeting.board.status')" :options="actionStatusOptions" />
+        <label class="meeting-board__overdue">
+          <input v-model="board.overdue" type="checkbox" />
+          {{ t('meeting.board.overdueOnly') }}
+        </label>
+      </div>
+      <t-loading v-if="boardLoading" :text="t('common.loading')" />
+      <p v-else-if="boardError" class="meeting-page__alert">{{ boardError }}</p>
+      <t-empty v-else-if="!boardItems.length" :description="t('meeting.board.empty')" />
+      <t-table v-else row-key="id" :data="boardItems" :columns="boardColumns" hover>
+        <template #title="{ row }">
+          <button type="button" class="meeting-table__title" @click="openMeeting(row.meeting_id)">{{ row.title }}</button>
+        </template>
+        <template #meeting="{ row }">
+          <button type="button" class="meeting-table__title" @click="openMeeting(row.meeting_id)">{{ row.meeting_title }}</button>
+        </template>
+        <template #due="{ row }">
+          <span :class="{ 'meeting-table__warn': row.overdue }">{{ row.due_date || '—' }}</span>
+        </template>
+        <template #status="{ row }">{{ t(`meeting.workbench.actions.status.${row.status}`) }}</template>
+      </t-table>
+    </section>
+
+    <section v-if="tab === 'meetings'" class="meeting-page__filters" :aria-label="t('meeting.filters.reset')">
       <t-select
         v-model="filters.status"
         class="meeting-page__filter"
@@ -95,7 +127,7 @@
       </t-button>
     </section>
 
-    <t-alert v-if="loadError" theme="error" class="meeting-page__alert" :message="loadError">
+    <t-alert v-if="tab === 'meetings' && loadError" theme="error" class="meeting-page__alert" :message="loadError">
       <template #operation>
         <span class="meeting-page__retry" role="button" tabindex="0" @click="load()" @keydown.enter="load()">
           {{ t('common.retry') }}
@@ -103,7 +135,7 @@
       </template>
     </t-alert>
 
-    <section class="meeting-page__main">
+    <section v-if="tab === 'meetings'" class="meeting-page__main">
       <div v-if="firstLoad" class="loading-container">
         <t-loading :text="t('common.loading')" />
       </div>
@@ -215,7 +247,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import {
@@ -227,6 +259,7 @@ import {
   type MeetingListItem,
 } from '@/api/meeting'
 import { useAuthStore } from '@/stores/auth'
+import { listMeetingActionItems, type MeetingActionBoardItem } from '@/api/operating'
 import CreateMeetingDialog from './CreateMeetingDialog.vue'
 import {
   clampMeetingPage,
@@ -245,7 +278,52 @@ const POLL_INTERVAL_MS = 4000
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
+const tab = ref(route.query.tab === 'actions' ? 'actions' : 'meetings')
+const board = reactive({
+  assignee: '',
+  department: '',
+  status: '',
+  overdue: route.query.overdue === '1',
+})
+const boardItems = ref<MeetingActionBoardItem[]>([])
+const boardLoading = ref(false)
+const boardError = ref('')
+const actionStatusOptions = computed(() =>
+  (['open', 'in_progress', 'done', 'cancelled'] as const).map((value) => ({
+    value,
+    label: t(`meeting.workbench.actions.status.${value}`),
+  })),
+)
+const boardColumns = computed(() => [
+  { colKey: 'title', title: t('meeting.board.item'), cell: 'title', minWidth: 180 },
+  { colKey: 'meeting', title: t('meeting.board.meeting'), cell: 'meeting', minWidth: 160 },
+  { colKey: 'department_name', title: t('meeting.filters.department'), width: 120 },
+  { colKey: 'assignee_name', title: t('meeting.board.assignee'), width: 120 },
+  { colKey: 'due', title: t('meeting.board.due'), cell: 'due', width: 120 },
+  { colKey: 'status', title: t('meeting.board.status'), cell: 'status', width: 100 },
+])
+
+async function loadBoard() {
+  boardLoading.value = true
+  boardError.value = ''
+  try {
+    const res = await listMeetingActionItems({
+      assignee: board.assignee,
+      department: board.department,
+      status: board.status,
+      overdue: board.overdue ? '1' : '',
+      page: 1,
+      page_size: 50,
+    })
+    boardItems.value = res.data ?? []
+  } catch (e: any) {
+    boardError.value = e?.message || t('meeting.messages.loadFailed')
+  } finally {
+    boardLoading.value = false
+  }
+}
 
 const filters = reactive(emptyMeetingFilters())
 const items = ref<MeetingListItem[]>([])
@@ -415,7 +493,15 @@ function onCreated(meeting: Meeting) {
 
 onMounted(() => {
   void load()
+  if (tab.value === 'actions') void loadBoard()
 })
+
+watch(tab, (value) => {
+  if (value === 'actions') void loadBoard()
+})
+watch(board, () => {
+  if (tab.value === 'actions') void loadBoard()
+}, { deep: true })
 
 onBeforeUnmount(() => {
   requestSeq++
@@ -504,6 +590,10 @@ onBeforeUnmount(() => {
   line-height: 20px;
 }
 
+.meeting-page__tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.meeting-page__tabs button { border: 1px solid var(--td-component-stroke); background: var(--td-bg-color-container); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.meeting-page__tabs button.is-active { border-color: var(--td-brand-color); color: var(--td-brand-color); }
+.meeting-board__overdue { display: flex; align-items: center; gap: 6px; }
 .meeting-page__filters {
   display: flex;
   flex-wrap: wrap;

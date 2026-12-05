@@ -802,6 +802,10 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewContributionHandler))
 	must(container.Provide(service.NewOverviewService))
 	must(container.Provide(handler.NewOverviewHandler))
+	must(container.Provide(service.NewKnowledgeGapService))
+	must(container.Provide(service.NewMeetingBoardService))
+	must(container.Provide(service.NewDailyReportService))
+	must(container.Provide(handler.NewOperatingHandler))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))
@@ -811,6 +815,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	logger.Debugf(ctx, "[Container] Registering IM integration...")
 	must(container.Provide(imPkg.NewService))
 	must(container.Invoke(registerIMService))
+	must(container.Invoke(startDailyReportService))
 	must(container.Provide(handler.NewIMHandler))
 	must(container.Provide(handler.NewEmbedChannelHandler))
 	must(container.Provide(handler.NewMCPEndpointHandler))
@@ -2180,6 +2185,17 @@ func startDataSourceScheduler(scheduler *datasource.Scheduler, cleaner interface
 // "processing" past a configurable threshold (see HousekeepingService for
 // rationale). Best-effort: a startup error is logged but does NOT abort the
 // container — the rest of the system stays usable.
+func startDailyReportService(svc *service.DailyReportService, cleaner interfaces.ResourceCleaner) {
+	if svc == nil {
+		return
+	}
+	svc.Start()
+	cleaner.RegisterWithName("DailyReport", func() error {
+		svc.Stop()
+		return nil
+	})
+}
+
 func startHousekeepingService(svc *service.HousekeepingService, cleaner interfaces.ResourceCleaner) {
 	if svc == nil {
 		return

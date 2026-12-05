@@ -134,7 +134,7 @@ func mrEngine(role types.TenantRole, userID string, apiKey *types.TenantAPIKeySc
 	})
 	v1 := r.Group("/api/v1")
 	v1.Use(g.ensureAPIKeyAuthorizer().Middleware())
-	RegisterMeetingRoutes(v1, handler.NewMeetingHandler(mrService{}, mrKBs{}, nil, nil), g)
+	RegisterMeetingRoutes(v1, handler.NewMeetingHandler(mrService{}, mrKBs{}, nil, nil), nil, g)
 	g.assertAPIKeyPoliciesMatchRoutes(r)
 	return r
 }

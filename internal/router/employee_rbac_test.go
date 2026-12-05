@@ -118,7 +118,8 @@ func registerGuardedRoutesForTest(engine *gin.Engine) {
 	RegisterAutomationRoutes(v1, &handler.AutomationHandler{}, g)
 	RegisterContributionRoutes(v1, &handler.ContributionHandler{}, g)
 	RegisterOverviewRoutes(v1, &handler.OverviewHandler{}, g)
-	RegisterMeetingRoutes(v1, handler.NewMeetingHandler(ownedMeetingService{}, nil, nil, nil), g)
+	RegisterOperatingRoutes(v1, &handler.OperatingHandler{}, g)
+	RegisterMeetingRoutes(v1, handler.NewMeetingHandler(ownedMeetingService{}, nil, nil, nil), &handler.OperatingHandler{}, g)
 	RegisterChunkerDebugRoutes(v1, g)
 }
 

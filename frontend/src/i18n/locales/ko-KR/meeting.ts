@@ -48,6 +48,17 @@ export default {
       emptyHint: '회의를 만들고 녹취록을 붙여 넣으면 회의록을 생성할 수 있습니다.',
       noMatch: '필터와 일치하는 회의가 없습니다'
     },
+    board: {
+      meetings: '회의',
+      actions: '할 일 보드',
+      assignee: '담당자',
+      status: '진행',
+      overdueOnly: '기한 지남만',
+      empty: '조건에 맞는 할 일이 없습니다',
+      item: '할 일',
+      meeting: '회의',
+      due: '기한',
+    },
     actions: {
       open: '열기',
       delete: '삭제'

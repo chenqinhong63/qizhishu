@@ -67,6 +67,7 @@
           <p v-if="!snap.source_shares.length" class="overview-empty">{{ t('overview.noSources') }}</p>
         </article>
       </section>
+      <DailyReportPanel />
     </template>
   </main>
 </template>
@@ -76,6 +77,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getOverview, type OverviewSnapshot } from '@/api/overview'
+import DailyReportPanel from './DailyReportPanel.vue'
 
 const { t, te } = useI18n()
 const router = useRouter()
@@ -117,7 +119,7 @@ function goKnowledge() {
 }
 
 function goMeetings() {
-  router.push('/platform/meetings')
+  router.push({ path: '/platform/meetings', query: { tab: 'actions', overdue: '1' } })
 }
 
 function goSessions(fallback = false) {

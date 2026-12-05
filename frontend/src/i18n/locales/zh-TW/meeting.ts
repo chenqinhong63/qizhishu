@@ -47,6 +47,17 @@ export default {
       emptyHint: '新增會議並貼上逐字稿，即可產生會議紀要。',
       noMatch: '沒有符合篩選條件的會議'
     },
+    board: {
+      meetings: '會議',
+      actions: '待辦看板',
+      assignee: '負責人',
+      status: '進度',
+      overdueOnly: '只看逾期',
+      empty: '沒有符合條件的待辦',
+      item: '待辦',
+      meeting: '來源會議',
+      due: '截止日期',
+    },
     actions: {
       open: '開啟',
       delete: '刪除'
