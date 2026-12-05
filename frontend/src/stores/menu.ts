@@ -31,6 +31,7 @@ export const useMenuStore = defineStore('menuStore', () => {
       childrenPath: 'chat',
       children: createMenuChildren()
     },
+    { title: '', titleKey: 'menu.overview', icon: 'overview', path: 'overview' },
     { title: '', titleKey: 'menu.knowledgeBase', icon: 'zhishiku', path: 'knowledge-bases' },
     // Artifacts only exist where skills run in a sandbox.
     { title: '', titleKey: 'menu.artifacts', icon: 'artifact', path: 'artifacts', requiredCapability: 'settings.sandbox' },
@@ -93,6 +94,9 @@ export const useMenuStore = defineStore('menuStore', () => {
       }
       // Reviewing employee submissions is an administrator task.
       if (item.path === 'contributions' && !authStore.hasRole('admin')) {
+        return false
+      }
+      if (item.path === 'overview' && !authStore.hasRole('admin')) {
         return false
       }
       if (!deploymentCapabilities.isSupported(item.requiredCapability)) {

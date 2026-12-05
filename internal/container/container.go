@@ -800,6 +800,8 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewAutomationHandler))
 	must(container.Provide(handler.NewMeetingHandler))
 	must(container.Provide(handler.NewContributionHandler))
+	must(container.Provide(service.NewOverviewService))
+	must(container.Provide(handler.NewOverviewHandler))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))

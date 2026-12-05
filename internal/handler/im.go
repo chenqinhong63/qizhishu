@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/Tencent/WeKnora/internal/im"
 	"github.com/Tencent/WeKnora/internal/logger"
@@ -184,6 +185,21 @@ func (h *IMHandler) ListAllIMChannels(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": channels})
+}
+
+// ListIMChannelStats returns 7-day operating numbers for the tenant's channels.
+func (h *IMHandler) ListIMChannelStats(c *gin.Context) {
+	tenantID, ok := c.Request.Context().Value(types.TenantIDContextKey).(uint64)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+		return
+	}
+	stats, err := h.imService.ListChannelOperatingStats(c.Request.Context(), tenantID, time.Now())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load channel stats"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": stats})
 }
 
 // UpdateIMChannel updates an IM channel.

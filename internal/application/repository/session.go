@@ -208,6 +208,20 @@ func (r *sessionRepository) QueryPaged(
 		if kw := strings.TrimSpace(q.Keyword); kw != "" {
 			db = db.Where(titleLikeExpr, "%"+escapeLikeKeyword(kw)+"%", likeEscapeChar)
 		}
+		if q.HasFallback {
+			db = db.Where(`EXISTS (
+				SELECT 1 FROM messages fm
+				WHERE fm.session_id = s.id AND fm.deleted_at IS NULL
+				  AND fm.role = 'assistant' AND fm.is_fallback = ?
+			)`, true)
+		}
+		if !q.Since.IsZero() {
+			db = db.Where(`EXISTS (
+				SELECT 1 FROM messages wm
+				WHERE wm.session_id = s.id AND wm.deleted_at IS NULL
+				  AND wm.role = 'assistant' AND wm.is_completed = ? AND `+sessionTimeAtOrAfter(r.db, "wm.created_at")+`
+			)`, true, q.Since)
+		}
 		return db
 	}
 
@@ -245,11 +259,19 @@ func (r *sessionRepository) QueryPaged(
 			return db.Where(webSessionPredicate, webSessionPredicateArgs()...)
 		case "embed":
 			return db.Where("ics.id IS NULL AND s.description LIKE ?", embedPrefix+"%")
+		case types.SessionSourceAll:
+			return db
 		default:
 			if strings.HasPrefix(lower, "embed:") {
 				channelID := strings.TrimSpace(src[len("embed:"):])
 				if channelID != "" {
 					return db.Where("ics.id IS NULL AND s.description = ?", embedPrefix+channelID)
+				}
+			}
+			if strings.HasPrefix(lower, types.SessionSourceIMChannelPrefix) {
+				channelID := strings.TrimSpace(src[len(types.SessionSourceIMChannelPrefix):])
+				if channelID != "" {
+					return db.Where("ics.im_channel_id = ?", channelID)
 				}
 			}
 			return db.Where("ics.platform = ?", lower)
@@ -615,6 +637,13 @@ func (r *sessionRepository) HasOtherUnconsumedForkSnapshot(
 
 // UnconsumedForkSnapshotHolders returns session IDs that still need snapshotID
 // to boot.
+func sessionTimeAtOrAfter(db *gorm.DB, column string) string {
+	if db.Dialector.Name() == "postgres" {
+		return column + " >= ?"
+	}
+	return "datetime(" + column + ") >= datetime(?)"
+}
+
 func (r *sessionRepository) UnconsumedForkSnapshotHolders(
 	ctx context.Context, snapshotID string,
 ) ([]string, error) {

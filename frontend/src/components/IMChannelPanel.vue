@@ -14,7 +14,7 @@
 
         <div v-else-if="!loading" class="channel-grid">
           <button v-for="channel in channels" :key="channel.id" type="button"
-            class="channel-card channel-card--clickable" @click="openDrawer(channel)">
+            class="channel-card channel-card--clickable" @click="openChannel(channel)">
             <div class="channel-card__badge" :class="`channel-card__badge--${channel.platform}`">
               <img v-if="platformLogo(channel.platform)" :src="platformLogo(channel.platform)"
                 :alt="platformLabel(channel.platform)" class="channel-card__logo" />
@@ -30,6 +30,13 @@
               <span v-if="agentDisplayName(channel)" class="channel-card__agent-name">
                 {{ agentDisplayName(channel) }}
               </span>
+              <div v-if="authStore.hasRole('admin')" class="channel-card__stats">
+                <span>{{ $t('overview.channel.sessions7d') }} {{ formatChannelNumber(channelStats[channel.id]?.sessions_7d) }}</span>
+                <span>{{ $t('overview.channel.activeUsers') }} {{ formatChannelNumber(channelStats[channel.id]?.active_users_7d) }}</span>
+                <span>{{ $t('overview.channel.fallbackRate') }} {{ formatChannelRate(channelStats[channel.id]) }}</span>
+                <span>{{ $t('overview.channel.lastActive') }} {{ formatChannelActive(channelStats[channel.id]) }}</span>
+                <span>{{ healthLabel(channelStats[channel.id]?.health) }}</span>
+              </div>
             </div>
             <div v-if="authStore.hasRole('admin')" class="channel-card__actions" @click.stop>
               <t-dropdown trigger="click" placement="bottom-right" attach="body" :options="channelMenuOptions(channel)"
@@ -639,11 +646,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MessagePlugin } from 'tdesign-vue-next';
 import { copyWithToast } from '@/utils/clipboard';
 import { normalizeOptionalString } from '@/utils/optionalString';
 import { getApiBaseUrl } from '@/utils/api-base';
+import { listIMChannelStats, type ChannelOperatingStats } from '@/api/overview';
 import {
   listIMChannels, createIMChannel, updateIMChannel, deleteIMChannel, toggleIMChannel,
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
@@ -689,6 +698,8 @@ const platformLogo = (platform: string): string => (platform ? PLATFORM_LOGO[pla
 
 const { t } = useI18n();
 const authStore = useAuthStore();
+const router = useRouter();
+const channelStats = ref<Record<string, ChannelOperatingStats>>({});
 
 const filterAgentId = defineModel<string>('filterAgentId', { default: '' });
 
@@ -1134,6 +1145,16 @@ async function loadChannels() {
       chatResources.ensureKnowledgeBases(),
     ]);
     allChannels.value = channelRes.data || [];
+    if (authStore.hasRole('admin')) {
+      try {
+        const statsRes = await listIMChannelStats();
+        const next: Record<string, ChannelOperatingStats> = {};
+        for (const row of statsRes.data || []) next[row.channel_id] = row;
+        channelStats.value = next;
+      } catch {
+        channelStats.value = {};
+      }
+    }
     agents.value = chatResources.agents as CustomAgent[];
     knowledgeBases.value = chatResources.rawKnowledgeBases.map((kb: any) => ({ id: kb.id, name: kb.name }));
   } catch {
@@ -1168,6 +1189,38 @@ function openCreateFor(platform: IMPlatform) {
 }
 
 defineExpose({ openCreateFor });
+
+function formatChannelNumber(value: number | null | undefined) {
+  return value == null ? t('overview.channel.never') : String(value);
+}
+
+function formatChannelRate(stats?: ChannelOperatingStats) {
+  if (!stats?.ever_used || stats.fallback_rate == null) return t('overview.channel.never');
+  return `${Math.round(stats.fallback_rate * 1000) / 10}%`;
+}
+
+function formatChannelActive(stats?: ChannelOperatingStats) {
+  if (!stats?.ever_used || !stats.last_active_at) return t('overview.channel.never');
+  return new Date(stats.last_active_at).toLocaleString();
+}
+
+function healthLabel(health?: string) {
+  if (health === 'idle') return t('overview.channel.health.idle');
+  if (health === 'disabled') return t('overview.channel.health.disabled');
+  if (health === 'normal') return t('overview.channel.health.normal');
+  return t('overview.channel.never');
+}
+
+function openChannel(channel: IMChannel | IMChannelOverview) {
+  if (authStore.hasRole('admin')) {
+    router.push({
+      path: '/platform/sessions',
+      query: { source: `im:${channel.id}`, since_days: '7' },
+    });
+    return;
+  }
+  openDrawer(channel);
+}
 
 function openDrawer(channel: IMChannel | IMChannelOverview) {
   void editChannel(channel);
@@ -1338,6 +1391,15 @@ onUnmounted(() => {
 .im-panel {
   display: flex;
   flex-direction: column;
+}
+
+.channel-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
 }
 
 .drawer-platform-icon {

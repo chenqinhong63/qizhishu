@@ -2,7 +2,7 @@
     <div class="aside_box" :class="{ 'aside_box--collapsed': uiStore.sidebarCollapsed, 'aside_box--resizing': uiStore.sidebarResizing }">
         <!-- 展开时：Logo + 搜索/折叠按钮同行 -->
         <div class="logo_row" v-if="!uiStore.sidebarCollapsed">
-            <div class="logo_box" @click="router.push('/platform/knowledge-bases')" style="cursor: pointer;">
+            <div class="logo_box" @click="router.push(consoleHomePath(authStore))" style="cursor: pointer;">
                 <img class="logo" src="@/assets/img/qizhishu.svg" alt="企知枢">
                 <sup v-if="isLiteEdition" class="lite-badge">Lite</sup>
             </div>
@@ -95,7 +95,7 @@
                         <div class="menu_item-box">
                             <div class="menu_icon" :class="`menu_icon--${item.icon}`">
                                 <img class="icon"
-                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'contribution' ? contributionIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
+                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'contribution' ? contributionIcon : item.icon == 'overview' ? overviewIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
                                     alt="">
                             </div>
                             <template v-if="!uiStore.sidebarCollapsed">
@@ -278,6 +278,7 @@ import { useMenuStore } from '@/stores/menu';
 import { useSettingsStore } from '@/stores/settings';
 import { useSessionActivityStore } from '@/stores/sessionActivity';
 import { useAuthStore } from '@/stores/auth';
+import { consoleHomePath } from '@/utils/consoleHome';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import { TOOLBOX_ITEMS, canAccessToolboxSection } from '@/config/toolbox';
 import BrowserIcon from '@/components/icons/BrowserIcon.vue';
@@ -456,6 +457,8 @@ const isMenuItemActive = (itemPath: string): boolean => {
     const currentRoute = route.name;
 
     switch (itemPath) {
+        case 'overview':
+            return currentRoute === 'operatingOverview' || currentRoute === 'sessionDrilldown';
         case 'knowledge-bases':
             return currentRoute === 'knowledgeBaseList' ||
                 currentRoute === 'knowledgeBaseDetail' ||
@@ -502,7 +505,7 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'overview', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => TOP_MENU_PATHS.has(item.path));
@@ -1167,6 +1170,7 @@ let meetingIcon = ref('meeting.svg');
 let channelIcon = ref('channel.svg');
 let organizationIcon = ref('organization.svg');
 let contributionIcon = ref('integration.svg');
+let overviewIcon = ref('search.svg');
 let pathPrefix = ref(route.name)
 const getIcon = (path: string) => {
     // 根据当前路由状态更新所有图标
@@ -1192,6 +1196,7 @@ const getIcon = (path: string) => {
     channelIcon.value = route.name === 'messageChannels' ? 'channel-green.svg' : 'channel.svg';
 
     contributionIcon.value = route.name === 'contributionReview' ? 'integration-green.svg' : 'integration.svg';
+    overviewIcon.value = route.name === 'operatingOverview' || route.name === 'sessionDrilldown' ? 'search-green.svg' : 'search.svg';
 
     // 组织图标：只在组织页面显示绿色
     organizationIcon.value = organizationsActiveState ? 'organization-green.svg' : 'organization.svg';

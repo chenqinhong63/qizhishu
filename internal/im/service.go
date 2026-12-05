@@ -3247,6 +3247,106 @@ func (s *Service) ListChannelsByTenant(ctx context.Context, tenantID uint64) ([]
 	return rows, nil
 }
 
+// ListChannelOperatingStats returns 7-day operating numbers for every channel
+// the tenant overview lists. One grouped query covers every channel.
+func (s *Service) ListChannelOperatingStats(ctx context.Context, tenantID uint64, now time.Time) ([]types.ChannelOperatingStats, error) {
+	channels, err := s.ListChannelsByTenant(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	if now.IsZero() {
+		now = time.Now()
+	}
+	since := now.AddDate(0, 0, -7)
+	idleBefore := now.AddDate(0, 0, -14)
+
+	type agg struct {
+		ChannelID    string `gorm:"column:channel_id"`
+		SessionsAll  int64  `gorm:"column:sessions_all"`
+		Sessions7d   int64  `gorm:"column:sessions_7d"`
+		ActiveUsers  int64  `gorm:"column:active_users"`
+		Answers7d    int64  `gorm:"column:answers_7d"`
+		Fallbacks7d  int64  `gorm:"column:fallbacks_7d"`
+		LastActiveAt string `gorm:"column:last_active_at"`
+	}
+	var rows []agg
+	err = s.db.WithContext(ctx).Raw(`
+		SELECT
+			c.id AS channel_id,
+			COUNT(DISTINCT s.id) AS sessions_all,
+			COUNT(DISTINCT CASE WHEN m.id IS NOT NULL THEN s.id END) AS sessions_7d,
+			COUNT(DISTINCT CASE WHEN m.id IS NOT NULL THEN COALESCE(NULLIF(ics.user_id, ''), NULLIF(s.user_id, '')) END) AS active_users,
+			COALESCE(SUM(CASE WHEN m.id IS NOT NULL THEN 1 ELSE 0 END), 0) AS answers_7d,
+			COALESCE(SUM(CASE WHEN m.id IS NOT NULL AND m.is_fallback = ? THEN 1 ELSE 0 END), 0) AS fallbacks_7d,
+			MAX(hist.created_at) AS last_active_at
+		FROM im_channels c
+		LEFT JOIN im_channel_sessions ics ON ics.im_channel_id = c.id
+		LEFT JOIN sessions s ON s.id = ics.session_id AND s.deleted_at IS NULL AND s.kind = ''
+		LEFT JOIN messages m ON m.session_id = s.id
+			AND m.deleted_at IS NULL AND m.role = 'assistant' AND m.is_completed = ? AND ` + channelTimeAtOrAfter(s.db, "m.created_at") + `
+		LEFT JOIN messages hist ON hist.session_id = s.id
+			AND hist.deleted_at IS NULL AND hist.role = 'assistant' AND hist.is_completed = ?
+		WHERE c.tenant_id = ? AND c.deleted_at IS NULL
+		GROUP BY c.id
+	`, true, true, since, true, tenantID).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	byID := map[string]agg{}
+	for _, row := range rows {
+		byID[row.ChannelID] = row
+	}
+
+	out := make([]types.ChannelOperatingStats, 0, len(channels))
+	for _, ch := range channels {
+		row := byID[ch.ID]
+		item := types.ChannelOperatingStats{ChannelID: ch.ID, EverUsed: row.SessionsAll > 0}
+		if parsed := parseChannelActiveAt(row.LastActiveAt); parsed != nil {
+			item.LastActiveAt = parsed
+		}
+		if row.SessionsAll > 0 {
+			sessions := row.Sessions7d
+			users := row.ActiveUsers
+			item.Sessions7d = &sessions
+			item.ActiveUsers7d = &users
+			if row.Answers7d > 0 {
+				rate := float64(row.Fallbacks7d) / float64(row.Answers7d)
+				item.FallbackRate = &rate
+			}
+		}
+		switch {
+		case !ch.Enabled:
+			item.Health = types.ChannelHealthDisabled
+		case item.LastActiveAt == nil || item.LastActiveAt.Before(idleBefore):
+			item.Health = types.ChannelHealthIdle
+		default:
+			item.Health = types.ChannelHealthNormal
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func parseChannelActiveAt(raw string) *time.Time {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05.999999999-07:00", "2006-01-02 15:04:05"} {
+		if parsed, err := time.Parse(layout, raw); err == nil {
+			return &parsed
+		}
+	}
+	return nil
+}
+
+func channelTimeAtOrAfter(db *gorm.DB, column string) string {
+	if db.Dialector.Name() == "postgres" {
+		return column + " >= ?"
+	}
+	return "datetime(" + column + ") >= datetime(?)"
+}
+
 // relocalizeBuiltinChannelAgentNames overlays YAML i18n names onto overview
 // rows for built-in agents. Custom agents are left unchanged.
 func relocalizeBuiltinChannelAgentNames(ctx context.Context, rows []ChannelWithAgent) {

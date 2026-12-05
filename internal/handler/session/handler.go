@@ -4,6 +4,9 @@ import (
 	"context"
 	stderrors "errors"
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/Tencent/WeKnora/internal/agent/hitl"
 	"github.com/Tencent/WeKnora/internal/application/service"
@@ -309,8 +312,10 @@ func (h *Handler) GetSession(c *gin.Context) {
 // @Param        page_size  query     int     false  "每页数量"  minimum(1)  maximum(1000)  extensions(x-agent,x-agent-maximum=20)
 // @Param        kind       query     string  false  "会话类型：空值仅普通会话；assistant 仅当前用户的助手会话" Enums(assistant)  extensions(x-agent)
 // @Param        keyword    query     string  false  "标题模糊搜索"  extensions(x-agent)
-// @Param        source     query     string  false  "来源过滤：web / embed / api / feishu / wechat / slack / ...（api、embed、IM 渠道需 Admin+）"
+// @Param        source     query     string  false  "来源过滤：web / embed / api / all / im:{channelID} / feishu / wechat / slack / ...（api、embed、IM 渠道、all 需 Admin+）"
 // @Param        agent_id   query     string  false  "按 Agent 过滤（仅对 IM 会话生效）"
+// @Param        has_fallback query   string  false  "为 1 时只返回含兜底回答的会话（Admin+）"
+// @Param        since_days query     int     false  "只返回窗口内有已完成助手回答的会话"
 // @Success      200        {object}  sessionListResponse  "会话列表"
 // @Failure      400        {object}  errors.AppError         "请求参数错误"
 // @Security     Bearer
@@ -337,16 +342,32 @@ func (h *Handler) GetSessionsByTenant(c *gin.Context) {
 	// Response items always include pin state and (when available) IM origin
 	// fields so the frontend can render pin icons / source badges without a
 	// second roundtrip. An omitted kind selects normal conversations.
-	result, err := h.sessionService.ListSessions(ctx, &types.SessionListQuery{
+	query := &types.SessionListQuery{
 		Kind:     kind,
 		Keyword:  c.Query("keyword"),
 		Source:   c.Query("source"),
 		AgentID:  c.Query("agent_id"),
 		Page:     pagination.Page,
 		PageSize: pagination.PageSize,
-	})
+	}
+	if c.Query("has_fallback") == "1" || strings.EqualFold(c.Query("has_fallback"), "true") {
+		query.HasFallback = true
+	}
+	if raw := strings.TrimSpace(c.Query("since_days")); raw != "" {
+		days, convErr := strconv.Atoi(raw)
+		if convErr != nil || days < 1 || days > 366 {
+			c.Error(errors.NewBadRequestError("since_days must be between 1 and 366"))
+			return
+		}
+		query.Since = time.Now().AddDate(0, 0, -days)
+	}
+	result, err := h.sessionService.ListSessions(ctx, query)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, nil)
+		if appErr, ok := errors.IsAppError(err); ok {
+			c.Error(appErr)
+			return
+		}
 		c.Error(errors.NewInternalServerError(err.Error()))
 		return
 	}

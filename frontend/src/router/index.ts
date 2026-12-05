@@ -10,6 +10,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import i18n from '@/i18n'
 import { normalizeSettingsSection } from '@/config/settingsRoute'
 import { isToolboxSection, toolboxLocation } from '@/config/toolbox'
+import { consoleHomePath } from '@/utils/consoleHome'
 
 /** Lite /桌面 WebView 硬刷新时可能只打开 `/`，用 session 记住上次页面以便恢复 */
 const LITE_LAST_PATH_KEY = 'weknora_lite_last_path'
@@ -28,6 +29,7 @@ function isLiteSpaDefaultEntry(to: RouteLocationNormalized) {
     to.path === '/' ||
     to.path === '/platform' ||
     to.path === '/platform/knowledge-bases' ||
+    to.path === '/platform/overview' ||
     to.name === 'knowledgeBaseList'
   )
 }
@@ -47,7 +49,7 @@ const router = createRouter({
   routes: [
     {
       path: "/",
-      redirect: "/platform/knowledge-bases",
+      redirect: "/platform",
     },
     {
       path: "/login",
@@ -103,7 +105,7 @@ const router = createRouter({
     {
       path: "/platform",
       name: "Platform",
-      redirect: "/platform/knowledge-bases",
+      redirect: () => consoleHomePath(useAuthStore()),
       component: () => import("../views/platform/index.vue"),
       meta: { requiresInit: true, requiresAuth: true },
       children: [
@@ -116,6 +118,18 @@ const router = createRouter({
           name: "settings",
           component: SettingsRouteOutlet,
           meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "overview",
+          name: "operatingOverview",
+          component: () => import("../views/overview/Overview.vue"),
+          meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
+        },
+        {
+          path: "sessions",
+          name: "sessionDrilldown",
+          component: () => import("../views/overview/SessionDrilldown.vue"),
+          meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
         },
         {
           path: "knowledge-bases",
@@ -359,7 +373,7 @@ router.beforeEach(async (to, from, next) => {
       }
     }
     if (authStore.hasValidTenant) {
-      next('/platform/knowledge-bases')
+      next(consoleHomePath(authStore))
     } else {
       next()
     }
@@ -372,7 +386,7 @@ router.beforeEach(async (to, from, next) => {
     if (to.path === '/login' && authStore.isLoggedIn) {
       next(
         authStore.hasValidTenant
-          ? authStore.isEmployee ? '/employee' : '/platform/knowledge-bases'
+          ? consoleHomePath(authStore)
           : '/onboarding/workspace',
       )
       return
@@ -451,6 +465,11 @@ router.beforeEach(async (to, from, next) => {
       next('/platform/knowledge-bases')
       return
     }
+  }
+
+  if (to.meta.requiresAdmin === true && !authStore.hasRole('admin')) {
+    next('/platform/knowledge-bases')
+    return
   }
 
   next()

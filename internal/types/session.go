@@ -227,6 +227,12 @@ const SessionSourceAPI = "api"
 // SessionSourceWeb is the source filter for a user's own Web-console chats.
 const SessionSourceWeb = "web"
 
+// SessionSourceAll is the admin-only source filter for every ordinary session.
+const SessionSourceAll = "all"
+
+// SessionSourceIMChannelPrefix selects sessions bound to one IM channel id.
+const SessionSourceIMChannelPrefix = "im:"
+
 // SessionListSourceRequiresAdmin reports whether a session-list source filter
 // exposes tenant-wide channel traffic (API / IM / embed) in the Web console.
 func SessionListSourceRequiresAdmin(source string) bool {
@@ -285,18 +291,23 @@ func SanitizeClientSessionDescription(incoming, existing string) string {
 // UserID empty means "tenant-wide" (used by API-key callers / legacy rows).
 // Keyword matches title ILIKE '%keyword%'.
 // Source values: "web" (user chats, no IM/embed), "embed" / "embed:{channelID}",
-// "api" (all API-key sessions, Admin+ only), or an IM platform name
-// (e.g. "feishu", "wechat"). IM and embed sources are also Admin+ only.
+// "api" (all API-key sessions, Admin+ only), "all" (every ordinary session,
+// Admin+ only), an IM platform name (e.g. "feishu", "wechat"), or
+// "im:{channelID}" for one IM channel. IM and embed sources are also Admin+ only.
 // AgentID currently only filters sessions that have an IM channel mapping.
+// HasFallback keeps sessions that contain at least one fallback assistant answer.
+// Since, when set, keeps sessions that have a completed assistant answer at or after that time.
 type SessionListQuery struct {
-	Kind     string
-	TenantID uint64
-	UserID   string
-	Keyword  string
-	Source   string
-	AgentID  string
-	Page     int
-	PageSize int
+	Kind        string
+	TenantID    uint64
+	UserID      string
+	Keyword     string
+	Source      string
+	AgentID     string
+	HasFallback bool
+	Since       time.Time
+	Page        int
+	PageSize    int
 }
 
 // SessionListItem is a session row enriched with its IM origin (when any).

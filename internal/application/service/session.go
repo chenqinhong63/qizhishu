@@ -417,7 +417,7 @@ func (s *sessionService) ListSessions(
 	// visitor, or IM identity; everyone else stays scoped to their own principal.
 	if query.Kind == types.SessionKindAssistant {
 		query.UserID = types.SessionOwnerIDFromContext(ctx)
-	} else if types.SessionListSourceRequiresAdmin(query.Source) {
+	} else if types.SessionListSourceRequiresAdmin(query.Source) || query.HasFallback {
 		if !types.TenantRoleFromContext(ctx).HasPermission(types.TenantRoleAdmin) {
 			return nil, apperrors.NewForbiddenError(
 				"listing channel sessions requires tenant admin or owner role",

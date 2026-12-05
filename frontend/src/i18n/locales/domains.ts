@@ -33,6 +33,7 @@ export const DOMAIN_BY_NAMESPACE: Readonly<Record<string, LocaleDomain>> = {
   promptTemplate: 'common',
   language: 'common',
   menu: 'common',
+  overview: 'common',
   messageChannels: 'common',
   notifications: 'common',
   toolbox: 'common',

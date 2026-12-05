@@ -99,6 +99,7 @@ type RouterParams struct {
 	AutomationHandler            *handler.AutomationHandler
 	MeetingHandler               *handler.MeetingHandler
 	ContributionHandler          *handler.ContributionHandler
+	OverviewHandler              *handler.OverviewHandler
 	HostSandbox                  service.HostSandboxManager
 	OperationDispatcher          *operations.HandlerDispatcher
 }
@@ -338,6 +339,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		RegisterAutomationRoutes(v1, params.AutomationHandler, rbacGuards)
 		RegisterMeetingRoutes(v1, params.MeetingHandler, rbacGuards)
 		RegisterContributionRoutes(v1, params.ContributionHandler, rbacGuards)
+		RegisterOverviewRoutes(v1, params.OverviewHandler, rbacGuards)
 		RegisterChunkerDebugRoutes(v1, rbacGuards)
 
 		// Fail fast if any declared API-key policy points at a route

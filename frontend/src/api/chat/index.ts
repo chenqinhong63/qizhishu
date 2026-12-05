@@ -44,12 +44,20 @@ export async function transcribeVoice(
   return postUpload("/api/v1/sessions/transcriptions", form, undefined, { timeout: 120000 });
 }
 
-export async function getSessionsList(page: number, page_size: number, source?: string, kind?: SessionKind) {
+export async function getSessionsList(
+  page: number,
+  page_size: number,
+  source?: string,
+  kind?: SessionKind,
+  extra?: { hasFallback?: boolean; sinceDays?: number },
+) {
   const params = new URLSearchParams({ page: String(page), page_size: String(page_size) });
   if (source) {
     params.set("source", source);
   }
   if (kind) params.set("kind", kind);
+  if (extra?.hasFallback) params.set("has_fallback", "1");
+  if (extra?.sinceDays) params.set("since_days", String(extra.sinceDays));
   return get(`/api/v1/sessions?${params.toString()}`);
 }
 
