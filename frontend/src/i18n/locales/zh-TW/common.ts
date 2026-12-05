@@ -670,6 +670,11 @@ export default {
     artifacts: '成果檔案',
     organizations: '共享空間',
     newChat: '新對話',
+    groups: {
+      daily: '日常',
+      business: '業務',
+      admin: '管理',
+    },
     settings: '系統設定',
     logout: '登出',
     clearMessages: '清空訊息',

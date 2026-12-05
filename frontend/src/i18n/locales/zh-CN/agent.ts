@@ -776,8 +776,8 @@ export default {
       }
     },
     im: {
-      title: 'IM 集成',
-      description: '将智能体接入即时通讯平台，支持企业微信、飞书、Slack、Telegram、钉钉、Mattermost、微信、QQBot 和云之家',
+      title: '消息渠道',
+      description: '把助手接到企业微信、飞书、微信、QQ 等常用聊天工具里，同事可以直接在那里提问。',
       feishu: '飞书',
       lark: 'Lark（飞书国际版）',
       slack: 'Slack',
@@ -789,7 +789,7 @@ export default {
       qqbot: 'QQ',
       yunzhijia: '云之家',
       addChannel: '添加渠道',
-      channelsTitle: 'IM 渠道',
+      channelsTitle: '已接入的渠道',
       disabled: '已停用',
       editChannel: '编辑渠道',
       deleteConfirm: '确定删除该渠道？删除后无法恢复。',
@@ -802,7 +802,7 @@ export default {
       outputStream: '流式输出',
       outputFull: '完整输出',
       callbackUrl: '回调地址',
-      empty: '暂无 IM 渠道',
+      empty: '还没有接入消息渠道',
       unnamed: '未命名渠道',
       docLink: '查看接入文档',
       wecomConsole: '企业微信管理后台',
@@ -895,7 +895,7 @@ export default {
     },
     embed: {
       title: '网页嵌入',
-      description: '将智能体嵌入到您的网页，访客可通过页面内聊天窗口或右下角浮窗发起对话，知识库范围跟随本智能体配置。'
+      description: '把助手放到公司网站上，访客可以在网页里直接提问。'
     },
     tools: {
       thinking: '思考',
@@ -1738,7 +1738,7 @@ export default {
     }
   },
   assistantSettings: {
-    title: '助手',
+    title: '智能助手',
     description: '设置 {name} 的入口、打开方式和权限等级。',
     introTitle: '助手只能做你本人有权限做的事',
     introDescription: '助手以你的身份操作，能看到和修改的范围与你在空间里的角色一致。权限等级只会在此基础上进一步收紧，不会放宽。',

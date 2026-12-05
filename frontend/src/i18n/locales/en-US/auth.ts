@@ -33,6 +33,15 @@ export default {
   },
   auth: {
     login: 'Login',
+    loginMethod: 'Sign-in method',
+    loginMethods: {
+      email: 'Email',
+      wechat: 'WeChat',
+      qq: 'QQ',
+      phone: 'Phone',
+    },
+    methodUnavailable: '{method} sign-in is not available yet. Please use email.',
+    backToEmailLogin: 'Use email instead',
     logout: 'Logout',
     oidcLogin: 'Sign in with OIDC',
     oidcLoginWithProvider: 'Sign in with {provider}',

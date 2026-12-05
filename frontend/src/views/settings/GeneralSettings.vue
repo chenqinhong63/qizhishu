@@ -77,34 +77,6 @@
         </div>
       </div>
 
-      <!-- 代码字体 -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('font.monoFont') }}</label>
-          <p class="desc">{{ $t('font.monoFontDescription') }}</p>
-        </div>
-        <div class="setting-control setting-control--stacked">
-          <t-select
-            v-model="localMonoFont"
-            style="width: 280px;"
-            :placeholder="$t('font.selectFont')"
-            @change="handleMonoFontChange"
-          >
-            <t-option
-              v-for="opt in monoFontOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :label="opt.label"
-            >
-              <span :style="{ fontFamily: opt.preview }">{{ opt.label }}</span>
-            </t-option>
-          </t-select>
-          <div class="font-preview font-preview--mono" :style="{ fontFamily: currentMonoStack }">
-            {{ $t('font.monoPreview') }}
-          </div>
-        </div>
-      </div>
-
       <!-- 字体大小 -->
       <div class="setting-row">
         <div class="setting-info">

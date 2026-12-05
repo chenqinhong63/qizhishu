@@ -178,8 +178,8 @@ export default {
     unavailable: '不可用'
   },
   modelSettings: {
-    title: '模型配置',
-    description: '管理不同类型的 AI 模型，支持 Ollama 本地模型和远程 API',
+    title: '可用模型',
+    description: '这里是问答、查资料、看图和听写会用到的模型。',
     copySuffix: ' 副本',
     builtinTag: '内置',
     confirmDelete: '确定删除模型「{name}」吗？',
@@ -298,25 +298,25 @@ export default {
     vllm: {
       title: 'VLLM 视觉模型',
       desc: '配置用于视觉理解和多模态的视觉语言模型',
-      empty: '暂无 VLLM 视觉模型'
+      empty: '暂无看图模型'
     },
     rerank: {
-      title: 'ReRank 模型',
-      desc: '配置用于结果重排序的模型',
-      empty: '暂无 ReRank 模型'
+      title: '排序模型',
+      desc: '查找资料后，用来把更相关的结果排在前面',
+      empty: '暂无排序模型'
     },
     embedding: {
-      title: 'Embedding 模型',
-      desc: '配置用于文本向量化的嵌入模型',
-      empty: '暂无 Embedding 模型'
+      title: '资料理解模型',
+      desc: '用来理解知识库里的资料',
+      empty: '暂无资料理解模型'
     },
     chat: {
-      title: '对话模型',
-      desc: '配置用于对话的大语言模型',
-      empty: '暂无对话模型'
+      title: '问答模型',
+      desc: '用来回答问题和写说明',
+      empty: '暂无问答模型'
     },
     source: {
-      remote: 'Remote',
+      remote: '远程',
       openaiCompatible: 'OpenAI兼容',
       custom: '自定义'
     },
@@ -325,9 +325,9 @@ export default {
       debugModel: '模型测试'
     },
     typeShort: {
-      chat: '对话',
-      embedding: 'Embedding',
-      rerank: 'ReRank',
+      chat: '问答',
+      embedding: '资料理解',
+      rerank: '排序',
       vllm: '视觉',
       asr: '语音'
     }
@@ -440,7 +440,7 @@ export default {
       testConnection: '测试连接',
       downloadLabel: '下载: {keyword}',
       refreshList: '刷新列表',
-      dimensionLabel: '向量维度',
+      dimensionLabel: '理解精度',
       dimensionPlaceholder: '例如：1536',
       checkDimension: '检测维度',
       dimensionDetected: '检测成功，向量维度：{value}',

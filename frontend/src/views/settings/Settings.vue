@@ -344,8 +344,29 @@ const isSectionSupported = (key: string): boolean => {
   return deploymentCapabilities.isSupported(SETTINGS_SECTION_CAPABILITY[key])
 }
 
+const BOSS_HIDDEN_SECTIONS = new Set([
+  'ollama',
+  'weknoracloud',
+  'websearch',
+  'memory',
+  'vectorstore',
+  'parser',
+  'storage',
+  'sandbox',
+  'envvars',
+  'credentialvault',
+  'system-global',
+  'model-catalog',
+  'runtime-queues',
+  'platform-api-keys',
+  'system-audit-log',
+])
+
 const canSeeSection = (key: string): boolean => {
+  if (BOSS_HIDDEN_SECTIONS.has(key)) return false
   if (isIntegrationSection(key)) {
+    const tab = integrationTabFromSection(key)
+    if (tab !== 'im' && tab !== 'embed') return false
     const min = INTEGRATION_TAB_MIN_ROLE[integrationTabFromSection(key)]
     if (!min) return true
     if (authStore.canAccessAllTenants) return true
@@ -419,38 +440,22 @@ const navGroups = computed<NavGroup[]>(() => {
     {
       key: 'account',
       label: t('settings.navGroups.account'),
-      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory', 'envvars', 'credentialvault']),
+      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory']),
     },
     {
       key: 'workspace',
       label: t('settings.navGroups.workspace'),
-      items: pickItems(['tenant', 'members', 'defaults', 'chathistory', 'memory']),
+      items: pickItems(['tenant', 'members', 'defaults', 'chathistory']),
     },
     {
       key: 'models_runtime',
       label: t('settings.navGroups.modelsRuntime'),
-      items: pickItems(['models', 'ollama', 'weknoracloud']),
+      items: pickItems(['models']),
     },
     {
       key: 'integrations',
       label: t('integrations.title'),
-      items: pickItems(INTEGRATION_PREVIEW_ITEMS.map((item) => integrationSectionKey(item.key))),
-    },
-    {
-      key: 'data_extensions',
-      label: t('settings.navGroups.dataExtensions'),
-      items: pickItems([
-        'vectorstore',
-        'parser',
-        'storage',
-        'sandbox',
-        'websearch',
-      ]),
-    },
-    {
-      key: 'system_administration',
-      label: t('settings.navGroups.systemAdministration'),
-      items: pickItems(['system-global', 'model-catalog', 'runtime-queues', 'platform-api-keys', 'system-audit-log']),
+      items: pickItems(['integration-im', 'integration-embed']),
     },
     {
       key: 'platform',
@@ -586,8 +591,10 @@ watch(
       section,
       typeof route.query.tab === 'string' ? route.query.tab : undefined,
     )
-    if (capabilitiesLoaded && !isSectionSupported(normalizedSection)) {
-      MessagePlugin.warning(t('settings.capabilityUnavailable'))
+    if (capabilitiesLoaded && (!isSectionSupported(normalizedSection) || !canSeeSection(normalizedSection))) {
+      if (!isSectionSupported(normalizedSection)) {
+        MessagePlugin.warning(t('settings.capabilityUnavailable'))
+      }
       const fallback = navItems.value[0]?.key || 'general'
       currentSection.value = fallback
       currentSubSection.value = ''

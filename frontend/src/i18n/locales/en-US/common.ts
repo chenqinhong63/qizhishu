@@ -80,6 +80,11 @@ export default {
     artifacts: 'Output files',
     organizations: 'Shared Spaces',
     newChat: 'New Chat',
+    groups: {
+      daily: 'Daily',
+      business: 'Business',
+      admin: 'Manage',
+    },
     settings: 'System Settings',
     logout: 'Logout',
     clearMessages: 'Clear Messages',

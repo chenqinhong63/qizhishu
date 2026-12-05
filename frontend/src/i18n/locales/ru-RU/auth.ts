@@ -694,6 +694,15 @@ export default {
   },
   auth: {
     login: 'Вход',
+    loginMethod: 'Способ входа',
+    loginMethods: {
+      email: 'Почта',
+      wechat: 'WeChat',
+      qq: 'QQ',
+      phone: 'Телефон',
+    },
+    methodUnavailable: 'Вход через {method} пока не подключён. Войдите по почте.',
+    backToEmailLogin: 'Войти по почте',
     logout: 'Выход',
     oidcLogin: 'Войти через OIDC',
     oidcLoginWithProvider: 'Войти через {provider}',

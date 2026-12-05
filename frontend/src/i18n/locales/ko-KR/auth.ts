@@ -694,6 +694,15 @@ export default {
   },
   auth: {
     login: '로그인',
+    loginMethod: '로그인 방식',
+    loginMethods: {
+      email: '이메일',
+      wechat: '위챗',
+      qq: 'QQ',
+      phone: '휴대폰',
+    },
+    methodUnavailable: '{method} 로그인은 아직 열려 있지 않습니다. 이메일로 로그인해 주세요.',
+    backToEmailLogin: '이메일로 로그인',
     logout: '로그아웃',
     oidcLogin: 'OIDC로 로그인',
     oidcLoginWithProvider: '{provider}(으)로 로그인',

@@ -33,6 +33,15 @@ export default {
   },
   auth: {
     login: 'ログイン',
+    loginMethod: 'ログイン方法',
+    loginMethods: {
+      email: 'メール',
+      wechat: 'WeChat',
+      qq: 'QQ',
+      phone: '電話番号',
+    },
+    methodUnavailable: '{method}ログインはまだ使えません。メールでログインしてください。',
+    backToEmailLogin: 'メールでログイン',
     logout: 'ログアウト',
     oidcLogin: 'OIDCでログイン',
     oidcLoginWithProvider: '{provider}でログイン',

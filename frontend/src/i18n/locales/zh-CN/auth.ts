@@ -226,7 +226,7 @@ export default {
     }
   },
   userProfile: {
-    title: '用户信息',
+    title: '个人资料',
     description: '查看您的账户基础信息（用户 ID、用户名、邮箱、注册时间），并可修改登录密码',
     changePassword: {
       label: '修改密码',
@@ -694,6 +694,15 @@ export default {
   },
   auth: {
     login: '登录',
+    loginMethod: '登录方式',
+    loginMethods: {
+      email: '邮箱',
+      wechat: '微信',
+      qq: 'QQ',
+      phone: '手机号',
+    },
+    methodUnavailable: '{method}登录还没有开通，请先用邮箱登录。',
+    backToEmailLogin: '改用邮箱登录',
     logout: '退出',
     oidcLogin: '使用 OIDC 登录',
     oidcLoginWithProvider: '使用 {provider} 登录',
@@ -716,7 +725,7 @@ export default {
     firstTime: '首次使用企知枢？',
     registerSuccess: '注册成功，请登录',
     registerFailed: '注册失败',
-    subtitle: 'RAG 问答、ReAct 智能体与 Wiki 知识库，大模型驱动的企业级知识框架',
+    subtitle: '用公司资料回答问题，帮团队把知识用起来',
     registerSubtitle: '创建账户并开始使用企知枢',
     emailPlaceholder: '输入邮箱地址',
     passwordPlaceholder: '输入密码',

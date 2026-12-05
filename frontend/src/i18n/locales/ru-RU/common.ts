@@ -670,6 +670,11 @@ export default {
     artifacts: 'Готовые файлы',
     organizations: 'Общие пространства',
     newChat: 'Новый диалог',
+    groups: {
+      daily: 'Ежедневно',
+      business: 'Работа',
+      admin: 'Управление',
+    },
     settings: 'Настройки системы',
     logout: 'Выход',
     clearMessages: 'Очистить сообщения',

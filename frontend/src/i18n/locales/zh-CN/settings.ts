@@ -150,7 +150,7 @@ export default {
     }
   },
   memorySettings: {
-    title: '我的记忆',
+    title: '助手记住的内容',
     description: '这里是助手跨会话记住的关于你的内容。你可以随时查看、修改和删除，删除后不会再被使用。',
     workspaceDisabled: '当前空间尚未开启长期记忆，管理员开启后这里的开关才会生效。',
     enableLabel: '为我启用长期记忆',
@@ -378,10 +378,10 @@ export default {
   },
   defaultSettings: {
     loadFailed: '默认设置加载失败，请重试后再编辑。',
-    title: '默认配置',
-    description: '集中管理本空间各项功能默认使用的模型和搜索引擎。',
-    introTitle: '资源未单独指定时使用这里的默认值',
-    introDescription: '智能体、知识库或单次对话明确选择的模型优先；没有选择时使用这里的空间默认；空间也没设置时，使用部署内置的默认模型。',
+    title: '默认模型',
+    description: '没有单独指定时，问答和资料处理使用这里选的模型。',
+    introTitle: '没有单独指定时，就用这里的选择',
+    introDescription: '某个助手、知识库或这次对话如果已经选了模型，就用那个。都没选时，用这里的默认。这里也没选时，用系统自带的模型。',
     readOnly: '仅空间管理员可以修改，你可以查看当前生效的默认值。',
     modelGroup: '模型',
     webSearchGroup: '网络搜索',
@@ -389,48 +389,48 @@ export default {
     followChatPlaceholder: '未设置（跟随默认对话模型）',
     slots: {
       chat: {
-        label: '默认对话模型',
-        description: '新建智能体和问答默认使用，也作为后台任务的兜底模型。',
-        none: '空间内没有可用的对话模型，问答和后台生成将无法使用。'
+        label: '默认问答模型',
+        description: '新建助手和日常问答默认使用这个模型。',
+        none: '还没有可用的问答模型，暂时不能回答问题。'
       },
       utility: {
-        label: '轻量生成模型',
-        description: '用于生成会话标题、MCP 服务使用说明、记忆提取等短文本任务，可选更快更便宜的模型。',
-        none: '空间内没有可用的对话模型，标题和说明生成将无法使用。'
+        label: '短文本模型',
+        description: '用来起对话标题、写简短说明。可以选一个更快、更省的模型。',
+        none: '还没有可用的问答模型，暂时不能自动起标题。'
       },
       embedding: {
-        label: '默认 Embedding 模型',
-        description: '新建知识库时默认选用。已有知识库不受影响。',
-        none: '空间内没有可用的 Embedding 模型，无法新建知识库。'
+        label: '默认资料理解模型',
+        description: '新建知识库时默认使用。已经建好的知识库不受影响。',
+        none: '还没有可用的资料理解模型，暂时不能新建知识库。'
       },
       rerank: {
-        label: '默认 Rerank 模型',
-        description: '未单独配置重排模型的检索和内置智能体使用。',
-        none: '空间内没有可用的 Rerank 模型，检索将按召回顺序返回。'
+        label: '默认排序模型',
+        description: '查找资料后，用它把更相关的结果排在前面。',
+        none: '还没有排序模型，查找结果会按找到的先后排列。'
       },
       vlm: {
-        label: '默认视觉模型',
-        description: '用于图片理解和多模态解析的默认选择。',
-        none: '空间内没有可用的视觉模型，图片理解不可用。'
+        label: '默认看图模型',
+        description: '用来看图片里的内容。',
+        none: '还没有看图模型，暂时不能理解图片。'
       },
       asr: {
-        label: '默认语音识别模型',
-        description: '用于音视频转写的默认选择。',
-        none: '空间内没有可用的语音识别模型，音视频转写不可用。'
+        label: '默认听写模型',
+        description: '用来把录音和视频转成文字。',
+        none: '还没有听写模型，暂时不能转写音视频。'
       }
     },
     hints: {
       workspace: '使用空间设置。',
       system: '未设置，当前使用系统默认：{name}',
       auto: '未设置，当前自动使用首个可用模型：{name}',
-      followChat: '未设置，跟随默认对话模型：{name}',
+      followChat: '未设置，跟随默认问答模型：{name}',
       staleFallback: '所选模型已删除或不可用，当前回退到：{name}',
       staleNone: '所选模型已删除或不可用，且没有可回退的模型。'
     },
     webSearch: {
-      label: '默认搜索引擎',
-      description: '未单独指定搜索引擎的智能体开启联网搜索时使用。',
-      unset: '未设置默认搜索引擎，未单独指定搜索引擎的智能体将无法联网搜索。',
+      label: '默认搜索网站',
+      description: '助手需要上网查找时，默认用这里选的搜索。',
+      unset: '还没有默认搜索，助手暂时不能上网查找。',
       placeholder: '选择搜索引擎'
     },
     toasts: {
@@ -476,21 +476,21 @@ export default {
     }
   },
   chatHistorySettings: {
-    title: '消息管理',
-    description: '配置聊天历史知识库，将对话消息自动向量化索引，实现语义搜索',
-    enableLabel: '启用消息索引',
-    enableDescription: '开启后，新的对话消息将自动索引到知识库，支持向量搜索',
-    embeddingModelLabel: 'Embedding 模型',
-    embeddingModelDescription: '选择用于消息向量化的 Embedding 模型',
-    embeddingModelLocked: '已有消息被索引，Embedding 模型不可修改（修改需清空索引数据）',
-    statsTitle: '索引统计',
-    statsIndexedMessages: '已索引消息',
-    statsNotConfigured: '消息索引未配置',
-    statsNotConfiguredDesc: '启用并选择 Embedding 模型后，对话消息将自动向量化索引',
-    clearIndexLabel: '清空消息索引',
-    clearIndexDescription: '暂停消息索引，并清空当前空间的消息检索索引。原始会话和消息会保留。',
-    clearIndexButton: '清空索引',
-    clearIndexConfirm: '确定清空当前空间所有成员的消息索引吗？消息索引将暂停，原始会话和消息不会删除，历史消息也不会自动重新索引。此操作不可撤销。',
+    title: '聊天记录',
+    description: '决定过往对话能不能被再次查找。',
+    enableLabel: '允许查找历史对话',
+    enableDescription: '开启后，之后的对话可以被再次找到。',
+    embeddingModelLabel: '资料理解模型',
+    embeddingModelDescription: '选择用来理解对话内容的模型。',
+    embeddingModelLocked: '已经有对话被整理过，这个模型不能再改。要改的话需要先清空已整理的记录。',
+    statsTitle: '整理情况',
+    statsIndexedMessages: '已整理的对话',
+    statsNotConfigured: '还不能查找历史对话',
+    statsNotConfiguredDesc: '打开开关并选好模型后，对话就可以被再次找到。',
+    clearIndexLabel: '清空查找记录',
+    clearIndexDescription: '暂停查找，并清掉已经整理好的查找记录。原来的对话还在。',
+    clearIndexButton: '清空记录',
+    clearIndexConfirm: '确定清掉当前空间所有成员的对话查找记录吗？清空后暂时不能再查找历史对话，原来的对话不会删除，旧对话也不会自动重新整理。这个操作不能撤销。',
     toasts: {
       saveSuccess: '消息管理配置已保存',
       saveFailed: '保存配置失败: {message}',
@@ -581,7 +581,7 @@ export default {
     }
   },
   settings: {
-    modelManagement: '模型管理',
+    modelManagement: '可用模型',
     webSearchConfig: '网络搜索',
     autoCheckUpdate: '自动下载更新',
     autoCheckUpdateDesc: '开启后自动检查并在后台下载最新版本安装包。',
@@ -1107,9 +1107,9 @@ export default {
       loadFailed: '加载失败'
     },
     mcpService: 'MCP服务',
-    versionInfo: '版本信息',
+    versionInfo: '关于本系统',
     taskQueue: '任务队列',
-    tenantInfo: '空间信息',
+    tenantInfo: '空间设置',
     workspaceSettings: '空间设置',
     system: '系统设置',
     storage: {
@@ -1353,12 +1353,12 @@ export default {
     },
     capabilityUnavailable: '当前部署不支持此功能，已返回可用页面。',
     navGroups: {
-      account: '账户',
-      workspace: '空间',
-      modelsRuntime: '模型',
-      dataExtensions: '数据与扩展',
+      account: '我的账号',
+      workspace: '团队空间',
+      modelsRuntime: '问答模型',
+      dataExtensions: '资料处理',
       systemAdministration: '系统管理',
-      platform: '平台'
+      platform: '关于'
     },
     hostApprovalDefault: {
       title: '默认执行权限审批',

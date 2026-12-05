@@ -30,17 +30,14 @@
         </div>
         <div class="setting-control">
           <span class="info-value">
-              {{ systemInfo?.version || $t('system.unknown') }}
+              {{ displayText(systemInfo?.version) }}
               <t-tag
                 v-if="systemInfo?.edition"
                 :theme="systemInfo.edition === 'lite' ? 'primary' : 'default'"
                 variant="light"
                 size="small"
                 style="margin-left: 8px;"
-              >{{ systemInfo.edition === 'lite' ? 'Lite' : 'Standard' }}</t-tag>
-              <span v-if="systemInfo?.commit_id" class="commit-info">
-                ({{ systemInfo.commit_id }})
-              </span>
+              >{{ systemInfo.edition === 'lite' ? '精简版' : '标准版' }}</t-tag>
           </span>
         </div>
       </div>
@@ -53,7 +50,7 @@
         </div>
         <div class="setting-control">
           <span class="info-value">
-            {{ frontendVersion }}
+            {{ displayText(frontendVersion) }}
             <t-tag
               v-if="systemInfo?.version && systemInfo.version !== 'unknown' && frontendVersion !== 'unknown' && systemInfo.version !== frontendVersion"
               theme="warning"
@@ -61,9 +58,6 @@
               size="small"
               style="margin-left: 8px;"
             >{{ $t('system.versionMismatch') }}</t-tag>
-            <span v-if="frontendCommit && frontendCommit !== 'unknown'" class="commit-info">
-              ({{ frontendCommit }})
-            </span>
           </span>
         </div>
       </div>
@@ -75,34 +69,7 @@
           <p class="desc">{{ $t('system.buildTimeDescription') }}</p>
         </div>
         <div class="setting-control">
-          <span class="info-value">{{ systemInfo.build_time }}</span>
-        </div>
-      </div>
-
-      <!-- Go version -->
-      <div v-if="systemInfo?.go_version" class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('system.goVersionLabel') }}</label>
-          <p class="desc">{{ $t('system.goVersionDescription') }}</p>
-        </div>
-        <div class="setting-control">
-          <span class="info-value">{{ systemInfo.go_version }}</span>
-        </div>
-      </div>
-
-      <!-- Version reported by the connected docreader instance -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('system.docreaderVersionLabel') }}</label>
-          <p class="desc">{{ $t('system.docreaderVersionDescription') }}</p>
-        </div>
-        <div class="setting-control">
-          <span class="info-value">
-            {{ systemInfo?.docreader_version || $t('system.unknown') }}
-            <span v-if="systemInfo?.docreader_commit_id && systemInfo.docreader_commit_id !== 'unknown'" class="commit-info">
-              ({{ systemInfo.docreader_commit_id }})
-            </span>
-          </span>
+          <span class="info-value">{{ displayText(systemInfo.build_time) }}</span>
         </div>
       </div>
 
@@ -129,7 +96,7 @@
       </div>
 
       <!-- DB Version -->
-      <div v-if="systemInfo?.db_version || systemInfo?.db_migration_error" class="setting-row">
+      <div v-if="systemInfo?.db_migration_error" class="setting-row">
         <div class="setting-info">
           <label>{{ $t('system.dbVersionLabel') }}</label>
           <p class="desc">{{ $t('system.dbVersionDescription') }}</p>
@@ -173,38 +140,6 @@
         </t-alert>
       </div>
 
-      <!-- Keyword Index Engine -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('system.keywordIndexEngineLabel') }}</label>
-          <p class="desc">{{ $t('system.keywordIndexEngineDescription') }}</p>
-        </div>
-        <div class="setting-control">
-          <span class="info-value">{{ systemInfo?.keyword_index_engine || $t('system.unknown') }}</span>
-        </div>
-      </div>
-
-      <!-- Vector Store Engine -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('system.vectorStoreEngineLabel') }}</label>
-          <p class="desc">{{ $t('system.vectorStoreEngineDescription') }}</p>
-        </div>
-        <div class="setting-control">
-          <span class="info-value">{{ systemInfo?.vector_store_engine || $t('system.unknown') }}</span>
-        </div>
-      </div>
-
-      <!-- Graph Database Engine -->
-      <div class="setting-row">
-        <div class="setting-info">
-          <label>{{ $t('system.graphDatabaseEngineLabel') }}</label>
-          <p class="desc">{{ $t('system.graphDatabaseEngineDescription') }}</p>
-        </div>
-        <div class="setting-control">
-          <span class="info-value">{{ systemInfo?.graph_database_engine || $t('system.unknown') }}</span>
-        </div>
-      </div>
 
     </div>
   </div>
@@ -226,6 +161,11 @@ const loading = ref(true)
 const error = ref('')
 const frontendVersion = __FRONTEND_VERSION__
 const frontendCommit = __FRONTEND_COMMIT__
+
+const displayText = (value?: string) => {
+  if (!value || value === 'unknown') return t('system.unknown')
+  return value
+}
 
 let uptimeTicker: ReturnType<typeof setInterval> | null = null
 const uptimeTick = ref(0)

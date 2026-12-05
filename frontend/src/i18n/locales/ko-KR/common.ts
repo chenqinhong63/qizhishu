@@ -670,6 +670,11 @@ export default {
     artifacts: '결과 파일',
     organizations: '공유 공간',
     newChat: '새 대화',
+    groups: {
+      daily: '일상',
+      business: '업무',
+      admin: '관리',
+    },
     settings: '시스템 설정',
     logout: '로그아웃',
     clearMessages: '메시지 지우기',

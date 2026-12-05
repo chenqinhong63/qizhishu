@@ -80,6 +80,11 @@ export default {
     artifacts: '成果ファイル',
     organizations: '共有スペース',
     newChat: '新しいチャット',
+    groups: {
+      daily: '日常',
+      business: '業務',
+      admin: '管理',
+    },
     settings: 'システム設定',
     logout: 'ログアウト',
     clearMessages: 'メッセージをクリア',

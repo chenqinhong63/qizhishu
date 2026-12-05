@@ -4,7 +4,7 @@
         <div class="logo_row" v-if="!uiStore.sidebarCollapsed">
             <div class="logo_box" @click="router.push('/platform/knowledge-bases')" style="cursor: pointer;">
                 <img class="logo" src="@/assets/img/qizhishu.svg" alt="企知枢">
-                <sup v-if="isLiteEdition" class="lite-badge">Lite</sup>
+                <sup v-if="isLiteEdition" class="lite-badge">精简版</sup>
             </div>
             <div class="logo_actions">
                 <t-tooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" placement="bottom">
@@ -87,7 +87,9 @@
                 </t-tooltip>
             </div>
             <div class="menu_box" :class="{ 'menu_box--sticky': item.children && !uiStore.sidebarCollapsed }"
-                v-for="(item, index) in topMenuItems" :key="index">
+                v-for="(item, index) in topMenuItems" :key="item.path">
+                <div v-if="item.groupKey && item.groupKey !== topMenuItems[index - 1]?.groupKey && !uiStore.sidebarCollapsed"
+                    class="menu-group-label">{{ t(`menu.groups.${item.groupKey}`) }}</div>
                 <t-tooltip :content="item.title" placement="right" :disabled="!uiStore.sidebarCollapsed">
                     <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
                         @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
@@ -394,7 +396,7 @@ const activeBucket = computed(() => sessionBuckets.value[activeSessionBucketKey.
 const hasAnySession = computed(() =>
     Object.values(sessionBuckets.value).some((bucket) => bucket.items.length > 0),
 );
-type MenuItem = { title: string; icon: string; path: string; childrenPath?: string; children?: any[] };
+type MenuItem = { title: string; icon: string; path: string; groupKey?: string; childrenPath?: string; children?: any[] };
 const { menuArr, visibleMenuArr } = storeToRefs(usemenuStore);
 let activeSubmenu = ref<string>('');
 const isLiteEdition = ref(false);
@@ -509,7 +511,8 @@ const topMenuItems = computed<MenuItem[]>(() => {
 });
 
 const bottomMenuItems = computed<MenuItem[]>(() => {
-    return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => !TOP_MENU_PATHS.has(item.path));
+    // 设置和退出已经收在右下角账号菜单里，侧栏不再重复放一遍。
+    return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => !TOP_MENU_PATHS.has(item.path) && item.path !== 'settings' && item.path !== 'logout');
 });
 
 // 当前知识库信息
@@ -2021,6 +2024,13 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
 .menu_box {
     position: relative;
+}
+
+.menu-group-label {
+    padding: 12px 16px 4px;
+    font-size: 12px;
+    color: var(--td-text-color-placeholder);
+    letter-spacing: 0.04em;
 }
 
 @keyframes session-fork-enter {

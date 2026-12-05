@@ -189,7 +189,7 @@ export default {
       copy: '复制',
       copied: '已复制'
     },
-    title: '发布集成',
+    title: '对外发布',
     selectAgentPlaceholder: '请选择智能体',
     selectAgentHint: '请先选择一个智能体',
     boundAgent: '绑定智能体',
@@ -578,7 +578,7 @@ export default {
       deleteConfirm: '删除后使用该端点的客户端会立即断开，确定删除？'
     },
     tabs: {
-      im: 'IM 集成',
+      im: '消息渠道',
       embed: '网页嵌入',
       api: 'API 集成',
       chrome: 'Chrome 插件',

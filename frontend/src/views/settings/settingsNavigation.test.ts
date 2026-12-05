@@ -35,13 +35,12 @@ function integrationMenu(visibleKeys: string[]): string[] {
 
 const integrationKeys = INTEGRATION_PREVIEW_ITEMS.map((item) => integrationSectionKey(item.key))
 
-test('settings sidebar includes every registered integration, including CLI, in navigation order', () => {
-  assert.deepEqual(integrationMenu(['general', ...integrationKeys]), integrationKeys)
+test('settings sidebar shows only the publishing channels a manager needs', () => {
+  assert.deepEqual(integrationMenu(['general', ...integrationKeys]), ['integration-im', 'integration-embed'])
 })
 
-test('settings sidebar preserves visibility filtering without hiding CLI', () => {
-  const visible = integrationKeys.filter((key) => key !== 'integration-api' && key !== 'integration-im')
-  assert.deepEqual(integrationMenu(visible), visible)
+test('settings sidebar preserves visibility filtering for publishing channels', () => {
+  assert.deepEqual(integrationMenu(['general', 'integration-embed']), ['integration-embed'])
   assert.deepEqual(integrationMenu(['general']), [])
 })
 

@@ -694,6 +694,15 @@ export default {
   },
   auth: {
     login: '登入',
+    loginMethod: '登入方式',
+    loginMethods: {
+      email: '信箱',
+      wechat: '微信',
+      qq: 'QQ',
+      phone: '手機號',
+    },
+    methodUnavailable: '{method}登入還沒有開通，請先用信箱登入。',
+    backToEmailLogin: '改用信箱登入',
     logout: '退出',
     oidcLogin: '使用 OIDC 登入',
     oidcLoginWithProvider: '使用 {provider} 登入',
