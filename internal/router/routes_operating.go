@@ -21,6 +21,9 @@ func RegisterOperatingRoutes(r *gin.RouterGroup, h *handler.OperatingHandler, g 
 		gaps.POST("/:key/assign", g.Admin(), h.AssignGap)
 		gaps.POST("/:key/ignore", g.Admin(), h.IgnoreGap)
 	}
+	r.GET("/embed-channels/:channel_id/engagement", g.Viewer(), h.EmbedEngagementStats)
+	r.GET("/usage", g.Admin(), h.GetUsage)
+	r.PUT("/usage/prices", g.Admin(), h.SaveUsagePrice)
 	report := r.Group("/daily-report")
 	{
 		report.GET("", g.Admin(), h.GetReport)

@@ -249,6 +249,28 @@
             </t-select>
             <p class="form-desc">{{ $t('agentEditor.im.fileKnowledgeBaseHint') }}</p>
           </div>
+          <div class="form-item">
+            <label class="form-label">{{ $t('agentEditor.im.answerKnowledgeBases') }}</label>
+            <t-select v-model="formData.knowledge_base_ids" multiple clearable filterable
+              :placeholder="$t('agentEditor.im.answerKnowledgeBasesPlaceholder')">
+              <t-option v-for="kb in knowledgeBases" :key="kb.id" :value="kb.id" :label="kb.name" />
+            </t-select>
+            <p class="form-desc">{{ $t('agentEditor.im.answerKnowledgeBasesHint') }}</p>
+          </div>
+          <div class="form-item">
+            <label class="form-label">{{ $t('agentEditor.im.fallbackReply') }}</label>
+            <t-textarea v-model="formData.fallback_reply" :placeholder="$t('agentEditor.im.fallbackReplyPlaceholder')" />
+          </div>
+          <div class="form-item">
+            <t-checkbox v-model="formData.handoff_enabled">{{ $t('agentEditor.im.handoffEnabled') }}</t-checkbox>
+            <t-input v-if="formData.handoff_enabled" v-model="formData.handoff_hint"
+              :placeholder="$t('agentEditor.im.handoffHintPlaceholder')" />
+          </div>
+          <div class="form-item">
+            <label class="form-label">{{ $t('agentEditor.im.rateLimit') }}</label>
+            <t-input-number v-model="formData.rate_limit_per_minute" :min="0" :max="600" />
+            <p class="form-desc">{{ $t('agentEditor.im.rateLimitHint') }}</p>
+          </div>
         </section>
       </div>
 
@@ -824,6 +846,11 @@ const formData = ref({
   locale: '' as IMLocale,
   session_mode: 'user' as 'user' | 'thread',
   knowledge_base_id: '',
+  knowledge_base_ids: [] as string[],
+  fallback_reply: '',
+  handoff_enabled: false,
+  handoff_hint: '',
+  rate_limit_per_minute: 0,
   credentials: defaultCredentials(),
 });
 
@@ -1263,6 +1290,11 @@ async function editChannel(channel: IMChannel | IMChannelOverview) {
     locale: fullChannel.locale || '',
     session_mode: fullChannel.session_mode || 'user',
     knowledge_base_id: fullChannel.knowledge_base_id || '',
+    knowledge_base_ids: [...(fullChannel.knowledge_base_ids || [])],
+    fallback_reply: fullChannel.fallback_reply || '',
+    handoff_enabled: Boolean(fullChannel.handoff_enabled),
+    handoff_hint: fullChannel.handoff_hint || '',
+    rate_limit_per_minute: Number(fullChannel.rate_limit_per_minute || 0),
     credentials: { ...fullChannel.credentials },
   };
   normalizeYunzhijiaCredentials();
@@ -1289,6 +1321,11 @@ function resetForm() {
     locale: '',
     session_mode: 'user',
     knowledge_base_id: '',
+    knowledge_base_ids: [],
+    fallback_reply: '',
+    handoff_enabled: false,
+    handoff_hint: '',
+    rate_limit_per_minute: 0,
     credentials: defaultCredentials(),
   };
 }
@@ -1324,6 +1361,11 @@ async function handleSave() {
         locale: formData.value.locale,
         session_mode: formData.value.session_mode,
         knowledge_base_id: normalizeOptionalString(formData.value.knowledge_base_id),
+        knowledge_base_ids: formData.value.knowledge_base_ids,
+        fallback_reply: formData.value.fallback_reply,
+        handoff_enabled: formData.value.handoff_enabled,
+        handoff_hint: formData.value.handoff_hint,
+        rate_limit_per_minute: Number(formData.value.rate_limit_per_minute || 0),
         credentials: formData.value.credentials,
         enabled: editingEnabled.value,
         ...(formData.value.target_agent_id ? { agent_id: formData.value.target_agent_id } : {}),
@@ -1343,6 +1385,11 @@ async function handleSave() {
         locale: formData.value.locale,
         session_mode: formData.value.session_mode,
         knowledge_base_id: normalizeOptionalString(formData.value.knowledge_base_id),
+        knowledge_base_ids: formData.value.knowledge_base_ids,
+        fallback_reply: formData.value.fallback_reply,
+        handoff_enabled: formData.value.handoff_enabled,
+        handoff_hint: formData.value.handoff_hint,
+        rate_limit_per_minute: Number(formData.value.rate_limit_per_minute || 0),
         credentials: formData.value.credentials,
       });
       MessagePlugin.success(t('common.createSuccess'));

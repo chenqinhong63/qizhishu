@@ -64,6 +64,15 @@ export interface EmbedChannelStats {
   session_count: number
 }
 
+export interface EmbedEngagementStats {
+  session_count: number
+  lead_count: number
+  conversion_rate: number
+  up_count: number
+  down_count: number
+  first_reply_ms: number
+}
+
 export type HeaderTitleMode = 'channel' | 'session'
 export type WidgetPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
 
@@ -200,6 +209,43 @@ export async function rotateEmbedToken(channelId: string) {
 export async function getEmbedChannelStats(channelId: string) {
   return get<{ success: boolean; data: EmbedChannelStats }>(
     `/api/v1/embed-channels/${channelId}/stats`,
+  )
+}
+
+export async function getEmbedEngagementStats(channelId: string) {
+  return get<{ success: boolean; data: EmbedEngagementStats }>(
+    `/api/v1/embed-channels/${channelId}/engagement`,
+  )
+}
+
+export async function submitEmbedFeedback(
+  channelId: string,
+  token: string,
+  sessionId: string,
+  sessionSig: string,
+  visitorId: string,
+  messageId: string,
+  feedback: 'up' | 'down',
+) {
+  return post(
+    `/api/v1/embed/${channelId}/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/feedback`,
+    { feedback },
+    { headers: embedSessionHeaders(token, sessionSig, visitorId) },
+  )
+}
+
+export async function submitEmbedLead(
+  channelId: string,
+  token: string,
+  sessionId: string,
+  sessionSig: string,
+  visitorId: string,
+  body: { name: string; phone: string; company: string },
+) {
+  return post(
+    `/api/v1/embed/${channelId}/sessions/${encodeURIComponent(sessionId)}/lead`,
+    body,
+    { headers: embedSessionHeaders(token, sessionSig, visitorId) },
   )
 }
 

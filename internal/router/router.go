@@ -192,6 +192,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		params.RedisClient,
 		params.FileService,
 		params.StorageBackendResolver,
+		params.OperatingHandler,
 		params.ResourceCatalog,
 	)
 

@@ -18,6 +18,10 @@
         <div class="ai-markdown-template markdown-content" v-stable-html="renderedHTML" />
       </div>
     </div>
+    <div v-if="canRate" class="embed-feedback">
+      <button type="button" :class="{ 'is-on': feedback === 'up' }" @click="rate('up')">{{ $t('embedPublish.feedbackUp') }}</button>
+      <button type="button" :class="{ 'is-on': feedback === 'down' }" @click="rate('down')">{{ $t('embedPublish.feedbackDown') }}</button>
+    </div>
     <Teleport to="body">
       <div v-if="citationFloat.visible" class="embed-citation-float"
         :style="{ top: `${citationFloat.top}px`, left: `${citationFloat.left}px` }" @mouseenter="cancelCitationClose"
@@ -61,6 +65,7 @@ import {
 import { useEmbedCitationPopover } from '@/composables/useEmbedCitationPopover'
 import { useTypewriter } from '@/composables/useTypewriter'
 import { vStableHtml } from '@/directives/stableHtml'
+import { submitEmbedFeedback } from '@/api/embed'
 
 const RagPipelineProgress = defineAsyncComponent(
   () => import('@/views/chat/components/RagPipelineProgress.vue'),
@@ -92,6 +97,8 @@ type EmbedSession = {
   is_completed?: boolean
   agentEventStream?: Array<Record<string, unknown>>
   knowledge_references?: Array<{ chunk_type?: string; knowledge_id?: string; knowledge_title?: string }>
+  id?: string
+  feedback?: string
 }
 
 const props = withDefaults(
@@ -118,6 +125,19 @@ const props = withDefaults(
     embedVisitorId: '',
   },
 )
+
+const feedback = ref(props.session?.feedback || '')
+const canRate = computed(() => Boolean(props.session?.id && props.session?.is_completed && props.embedChannelId && props.embedToken && props.sessionId && props.embedSessionSig))
+
+async function rate(value: 'up' | 'down') {
+  if (!canRate.value || !props.session?.id) return
+  try {
+    await submitEmbedFeedback(props.embedChannelId, props.embedToken, props.sessionId, props.embedSessionSig, props.embedVisitorId, props.session.id, value)
+    feedback.value = value
+  } catch {
+    // Keep the previous choice if the rating request fails.
+  }
+}
 
 const parentMd = ref<HTMLElement | null>(null)
 
@@ -205,6 +225,9 @@ onMounted(() => {
 @import '../../components/css/chat-markdown.less';
 @import '../../components/css/chat-citations.less';
 
+.embed-feedback { display: flex; gap: 8px; margin-top: 8px; }
+.embed-feedback button { border: 1px solid var(--td-component-stroke); background: transparent; border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.embed-feedback button.is-on { border-color: var(--td-brand-color); color: var(--td-brand-color); }
 .embed-bot-msg {
   border-radius: var(--app-radius-xs);
   color: var(--td-text-color-primary);

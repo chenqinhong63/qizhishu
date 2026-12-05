@@ -463,6 +463,8 @@ const isMenuItemActive = (itemPath: string): boolean => {
             return currentRoute === 'operatingOverview' || currentRoute === 'sessionDrilldown';
         case 'gaps':
             return currentRoute === 'knowledgeGaps';
+        case 'usage':
+            return currentRoute === 'usageMeter';
         case 'knowledge-bases':
             return currentRoute === 'knowledgeBaseList' ||
                 currentRoute === 'knowledgeBaseDetail' ||
@@ -509,7 +511,7 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'overview', 'gaps', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'overview', 'gaps', 'usage', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => TOP_MENU_PATHS.has(item.path));
@@ -1203,7 +1205,7 @@ const getIcon = (path: string) => {
     channelIcon.value = route.name === 'messageChannels' ? 'channel-green.svg' : 'channel.svg';
 
     contributionIcon.value = route.name === 'contributionReview' ? 'integration-green.svg' : 'integration.svg';
-    overviewIcon.value = route.name === 'operatingOverview' || route.name === 'sessionDrilldown' || route.name === 'knowledgeGaps' ? 'search-green.svg' : 'search.svg';
+    overviewIcon.value = route.name === 'operatingOverview' || route.name === 'sessionDrilldown' || route.name === 'knowledgeGaps' || route.name === 'usageMeter' ? 'search-green.svg' : 'search.svg';
 
     // 组织图标：只在组织页面显示绿色
     organizationIcon.value = organizationsActiveState ? 'organization-green.svg' : 'organization.svg';

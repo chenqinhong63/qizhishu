@@ -55,6 +55,9 @@ var versionedSQLiteTables = []string{
 	"contribution_settings", // 000055
 	"knowledge_gap_states",  // 000056
 	"daily_report_settings", // 000056
+	"session_leads",         // 000057
+	"model_usage_events",    // 000058
+	"usage_prices",          // 000058
 }
 
 // versionedSQLiteColumns maps each existing table to the columns that the
@@ -70,7 +73,7 @@ var versionedSQLiteColumns = map[string][]string{
 	"knowledges":            {"pending_subtasks_count", "profile"},                         // 000056, 000101
 	"knowledge_bases":       {"profile_config", "generated_profile"},                       // 000101
 	// 000034/085/097/105/119
-	"messages": {"attachments", "usage", "sandbox_checkpoint", "context_checkpoint", "run_state"},
+	"messages": {"attachments", "usage", "sandbox_checkpoint", "context_checkpoint", "run_state", "feedback"},
 	"sessions": {
 		"kind",
 		"parent_session_id", "forked_from_message_id", "fork_bootstrap", // 000097
@@ -81,7 +84,7 @@ var versionedSQLiteColumns = map[string][]string{
 	"session_sandbox_assignments": {"released_at", "cleanup_due_at"},    // 000047
 	"tenant_invitations":          {"token", "accepted_count"},          // 000054
 	"embed_channels":              {"allow_memory"},                     // 000060
-	"im_channels":                 {"locale"},                           // 000030
+	"im_channels":                 {"locale", "knowledge_base_ids", "fallback_reply", "handoff_enabled", "handoff_hint", "rate_limit_per_minute"}, // 000030, 000057
 	"chunks":                      {"source_locators"},                  // 000033
 	"mcp_oauth_tokens":            {"principal_type", "principal_id"},   // 000064
 	"mcp_tool_approvals":          {"enabled", "risk", "observed_risk"}, // 000091, 000126
@@ -96,7 +99,7 @@ var versionedSQLiteColumns = map[string][]string{
 	}, // 000028
 }
 
-const expectedSQLiteMigrationVersion = 56
+const expectedSQLiteMigrationVersion = 58
 
 func TestSQLiteMigrationsCreateVersionedSchema(t *testing.T) {
 	repoRoot := sqliteRepoRoot(t)

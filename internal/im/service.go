@@ -1750,7 +1750,7 @@ func (s *Service) HandleMessage(ctx context.Context, msg *IncomingMessage, chann
 	isCommand := s.cmdRegistry.IsRegistered(msg.Content)
 	if !isCommand {
 		rateLimitKey := makeUserKey(channelID, msg.UserID, msg.ChatID, threadID)
-		if !s.rateLimiter.Allow(ctx, rateLimitKey, s.rateLimitMax) {
+		if !s.rateLimiter.Allow(ctx, rateLimitKey, channelRateLimit(channel, s.rateLimitMax)) {
 			logger.Warnf(ctx, "[IM] Rate limited: channel=%s user=%s chat=%s", channelID, msg.UserID, msg.ChatID)
 			_ = adapter.SendReply(ctx, msg, &ReplyMessage{
 				Content: "您的消息发送过于频繁，请稍后再试。",
@@ -1873,6 +1873,15 @@ func (s *Service) HandleMessage(ctx context.Context, msg *IncomingMessage, chann
 		s.sessionService.GenerateTitleAsync(sessionCtx, &sessionForTitle, msg.Content, titleModelID, nil)
 	}
 
+	if rating := imFeedbackValue(msg.Content); rating != "" {
+		if err := s.recordIMFeedback(sessionCtx, session.ID, rating); err != nil {
+			_ = adapter.SendReply(ctx, msg, &ReplyMessage{Content: "还没有可以评价的回答。", IsFinal: true})
+			return nil
+		}
+		_ = adapter.SendReply(ctx, msg, &ReplyMessage{Content: "已记录你的评价。", IsFinal: true})
+		return nil
+	}
+
 	s.persistIMLastRequestState(sessionCtx, session.ID, agentID, customAgent, nil)
 
 	// 5. Enqueue the QA request into the bounded worker pool.
@@ -1978,8 +1987,8 @@ func (s *Service) executeQARequest(req *qaRequest) {
 	// runQA after the assistant message is created (that's when we have the
 	// sessionID + messageID needed to poll StreamManager).
 
-	// kbIDs is left empty so the QA pipeline resolves them from the agent config.
-	var kbIDs []string
+	// An empty list lets the QA pipeline resolve knowledge bases from the agent.
+	kbIDs := append([]string(nil), req.channel.KnowledgeBaseIDs...)
 	attachments, imageURLs, downloaded, err := s.prepareIMAttachments(ctx, req.msg, req.adapter)
 	if err != nil {
 		logger.Warnf(ctx, "[IM] attachment preparation failed: %v", err)
@@ -2031,8 +2040,8 @@ func (s *Service) executeQARequest(req *qaRequest) {
 
 	outCtx := imOutboundContext(ctx)
 	reply := &ReplyMessage{
-		Content: formatIMOutboundAnswerOrFallback(outCtx, answer,
-			s.newOutboundFileServiceResolver(req.tenant, req.agent, kbIDs)),
+		Content: s.applyChannelAnswer(req.session, formatIMOutboundAnswerOrFallback(outCtx, answer,
+			s.newOutboundFileServiceResolver(req.tenant, req.agent, kbIDs)), false),
 		IsFinal: true,
 	}
 	if err := req.adapter.SendReply(outCtx, req.msg, reply); err != nil {
@@ -2080,8 +2089,8 @@ func (s *Service) handleMessageFullOutput(
 	// QA (and /stop) may have cancelled ctx. Platform updates must still run so
 	// the thinking card is replaced instead of hanging forever.
 	outCtx := imOutboundContext(ctx)
-	finalContent := formatIMOutboundAnswerOrFallback(outCtx, answer,
-		s.newOutboundFileServiceResolver(tenant, customAgent, kbIDs))
+	finalContent := s.applyChannelAnswer(session, formatIMOutboundAnswerOrFallback(outCtx, answer,
+		s.newOutboundFileServiceResolver(tenant, customAgent, kbIDs)), false)
 
 	finalizeErr := streamer.FinalizeStream(outCtx, msg, streamID, finalContent)
 	if finalizeErr != nil {
@@ -2920,7 +2929,7 @@ loop:
 	outCtx := imOutboundContext(ctx)
 	finalDisplay := cleanIMContent(outCtx, FormatIMFinalFromParts(parts), fileResolver)
 	if noVisibleContent || finalDisplay == "" {
-		fallback := imNoAnswerFallback
+		fallback := channelNoAnswer(s.channelForSession(session))
 		if finalErr != nil {
 			fallback = imQAFailureReply(finalErr)
 		}
@@ -2982,8 +2991,8 @@ func (s *Service) fallbackNonStream(ctx context.Context, msg *IncomingMessage, s
 
 	outCtx := imOutboundContext(ctx)
 	return adapter.SendReply(outCtx, msg, &ReplyMessage{
-		Content: formatIMOutboundAnswerOrFallback(outCtx, answer,
-			s.newOutboundFileServiceResolver(tenant, customAgent, kbIDs)),
+		Content: s.applyChannelAnswer(session, formatIMOutboundAnswerOrFallback(outCtx, answer,
+			s.newOutboundFileServiceResolver(tenant, customAgent, kbIDs)), false),
 		IsFinal: true,
 	})
 }
@@ -3419,6 +3428,121 @@ func (s *Service) SetChannelKnowledgeBaseID(ctx context.Context, channel *IMChan
 	return nil
 }
 
+// SetChannelKnowledgeBaseIDs stores the retrieval whitelist. An empty list
+// leaves retrieval on the agent's own knowledge bases.
+func (s *Service) SetChannelKnowledgeBaseIDs(ctx context.Context, channel *IMChannel, ids []string) error {
+	clean := make([]string, 0, len(ids))
+	seen := map[string]bool{}
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id == "" || seen[id] {
+			continue
+		}
+		probe := &IMChannel{TenantID: channel.TenantID}
+		if err := s.SetChannelKnowledgeBaseID(ctx, probe, id); err != nil {
+			return err
+		}
+		seen[id] = true
+		clean = append(clean, id)
+	}
+	channel.KnowledgeBaseIDs = clean
+	return nil
+}
+
+func channelRateLimit(channel *IMChannel, fallback int) int {
+	if channel != nil && channel.RateLimitPerMinute > 0 {
+		return channel.RateLimitPerMinute
+	}
+	return fallback
+}
+
+func channelNoAnswer(channel *IMChannel) string {
+	text := imNoAnswerFallback
+	if channel != nil && strings.TrimSpace(channel.FallbackReply) != "" {
+		text = strings.TrimSpace(channel.FallbackReply)
+	}
+	if channel != nil && channel.HandoffEnabled {
+		hint := strings.TrimSpace(channel.HandoffHint)
+		if hint == "" {
+			hint = "如需人工处理，请直接说明，我们会安排同事跟进。"
+		}
+		if !strings.Contains(text, hint) {
+			text += "\n" + hint
+		}
+	}
+	return text
+}
+
+func (s *Service) channelForSession(session *types.Session) *IMChannel {
+	if session == nil || s.db == nil {
+		return nil
+	}
+	var row ChannelSession
+	if err := s.db.Where("session_id = ?", session.ID).First(&row).Error; err != nil || row.IMChannelID == "" {
+		return nil
+	}
+	channel, err := s.GetChannelByID(row.IMChannelID)
+	if err != nil {
+		return nil
+	}
+	return channel
+}
+
+func (s *Service) latestAssistantFallback(sessionID string) bool {
+	var msg types.Message
+	err := s.db.Where("session_id = ? AND role = ? AND is_completed = ?", sessionID, "assistant", true).
+		Order("created_at DESC").First(&msg).Error
+	return err == nil && msg.IsFallback
+}
+
+func (s *Service) applyChannelAnswer(session *types.Session, answer string, fallback bool) string {
+	channel := s.channelForSession(session)
+	if session != nil && !fallback {
+		fallback = s.latestAssistantFallback(session.ID)
+	}
+	if strings.TrimSpace(answer) == "" || answer == imNoAnswerFallback {
+		return channelNoAnswer(channel)
+	}
+	if fallback && channel != nil && channel.HandoffEnabled {
+		hint := strings.TrimSpace(channel.HandoffHint)
+		if hint == "" {
+			hint = "如需人工处理，请直接说明，我们会安排同事跟进。"
+		}
+		if !strings.Contains(answer, hint) {
+			return answer + "\n\n" + hint
+		}
+	}
+	return answer
+}
+
+func imFeedbackValue(content string) string {
+	switch strings.TrimSpace(content) {
+	case "赞", "有帮助", "1":
+		return "up"
+	case "踩", "没帮助", "2":
+		return "down"
+	default:
+		return ""
+	}
+}
+
+func (s *Service) recordIMFeedback(ctx context.Context, sessionID, feedback string) error {
+	messages, err := s.messageService.GetRecentMessagesBySession(ctx, sessionID, 8)
+	if err != nil {
+		return err
+	}
+	for i := len(messages) - 1; i >= 0; i-- {
+		msg := messages[i]
+		if msg == nil || msg.Role != "assistant" || !msg.IsCompleted {
+			continue
+		}
+		return s.db.WithContext(ctx).Model(&types.Message{}).
+			Where("id = ? AND session_id = ?", msg.ID, sessionID).
+			Update("feedback", feedback).Error
+	}
+	return fmt.Errorf("no answer to rate")
+}
+
 // UpdateChannel updates a channel and restarts it if needed.
 // Returns a duplicate_bot error if the bot identity is already used by another channel.
 func (s *Service) UpdateChannel(channel *IMChannel) error {
@@ -3512,7 +3636,7 @@ func (s *Service) checkDuplicateBot(channel *IMChannel, excludeID string) error 
 	}
 
 	var existing IMChannel
-	query := s.db.Where("bot_identity = ? AND deleted_at IS NULL", botKey)
+	query := s.db.Where("tenant_id = ? AND bot_identity = ? AND deleted_at IS NULL", channel.TenantID, botKey)
 	if excludeID != "" {
 		query = query.Where("id != ?", excludeID)
 	}

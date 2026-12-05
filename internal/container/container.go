@@ -805,7 +805,10 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewKnowledgeGapService))
 	must(container.Provide(service.NewMeetingBoardService))
 	must(container.Provide(service.NewDailyReportService))
+	must(container.Provide(service.NewEmbedEngagementService))
+	must(container.Provide(service.NewUsageMeterService))
 	must(container.Provide(handler.NewOperatingHandler))
+	must(container.Invoke(registerUsageMeter))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))
@@ -2185,6 +2188,10 @@ func startDataSourceScheduler(scheduler *datasource.Scheduler, cleaner interface
 // "processing" past a configurable threshold (see HousekeepingService for
 // rationale). Best-effort: a startup error is logged but does NOT abort the
 // container — the rest of the system stays usable.
+func registerUsageMeter(meter *service.UsageMeterService) {
+	api.SetUsageSink(meter.Record)
+}
+
 func startDailyReportService(svc *service.DailyReportService, cleaner interfaces.ResourceCleaner) {
 	if svc == nil {
 		return

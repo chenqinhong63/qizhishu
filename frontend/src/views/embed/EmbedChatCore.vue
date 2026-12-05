@@ -99,6 +99,13 @@
       </div>
     </transition>
 
+    <form class="embed-lead" @submit.prevent="submitLead">
+      <strong>{{ t('embedPublish.leadTitle') }}</strong>
+      <input v-model="lead.name" :placeholder="t('embedPublish.leadName')" />
+      <input v-model="lead.phone" :placeholder="t('embedPublish.leadPhone')" />
+      <input v-model="lead.company" :placeholder="t('embedPublish.leadCompany')" />
+      <button type="submit">{{ leadSaved ? t('embedPublish.leadSaved') : t('embedPublish.leadSubmit') }}</button>
+    </form>
     <div class="embed-chat__input">
       <PendingPromptDock
         embedded-mode
@@ -130,6 +137,7 @@ import {
   getEmbedSuggestedQuestions,
   onEmbedHostOpenWithQuery,
   recordEmbedMessageSuggestionEvent,
+  submitEmbedLead,
   type SuggestedQuestion,
 } from '@/api/embed'
 import EmbedInputField from '@/components/EmbedInputField.vue'
@@ -176,6 +184,16 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const lead = ref({ name: '', phone: '', company: '' })
+const leadSaved = ref(false)
+async function submitLead() {
+  try {
+    await submitEmbedLead(props.channelId, props.token, props.sessionId, props.sessionSig, props.visitorId, lead.value)
+    leadSaved.value = true
+  } catch {
+    leadSaved.value = false
+  }
+}
 const sessionIdRef = toRef(props, 'sessionId')
 const sessionSigRef = toRef(props, 'sessionSig')
 const visitorIdRef = toRef(props, 'visitorId')
@@ -584,6 +602,9 @@ watch(
   justify-content: flex-end;
 }
 
+.embed-lead { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--td-component-stroke); }
+.embed-lead input { flex: 1; min-width: 80px; border: 1px solid var(--td-component-stroke); border-radius: 8px; padding: 4px 8px; }
+.embed-lead button { border: 1px solid var(--td-component-stroke); border-radius: 8px; padding: 4px 10px; cursor: pointer; background: var(--td-bg-color-container); }
 .msg-skeleton-bot {
   display: flex;
   flex-direction: column;

@@ -165,6 +165,10 @@ func (e *protocolEmbedder) BatchEmbed(ctx context.Context, texts []string) ([][]
 			)
 		}
 		copy(out[batch.Start:], vectors)
+		tokens := api.EstimateTextTokens(batch.Items)
+		api.RecordUsage(ctx, e.modelName, "embedding", true, &types.TokenUsage{
+			PromptTokens: tokens, TotalTokens: tokens,
+		})
 	}
 	return out, nil
 }

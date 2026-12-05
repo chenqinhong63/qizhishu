@@ -34,6 +34,7 @@ export const useMenuStore = defineStore('menuStore', () => {
     },
     { title: '', titleKey: 'menu.overview', icon: 'overview', path: 'overview' },
     { title: '', titleKey: 'menu.gaps', icon: 'overview', path: 'gaps' },
+    { title: '', titleKey: 'menu.usage', icon: 'overview', path: 'usage' },
     { title: '', titleKey: 'menu.knowledgeBase', icon: 'zhishiku', path: 'knowledge-bases' },
     // Artifacts only exist where skills run in a sandbox.
     { title: '', titleKey: 'menu.artifacts', icon: 'artifact', path: 'artifacts', requiredCapability: 'settings.sandbox' },
@@ -102,6 +103,9 @@ export const useMenuStore = defineStore('menuStore', () => {
         return false
       }
       if (item.path === 'gaps' && !authStore.hasRole('admin')) {
+        return false
+      }
+      if (item.path === 'usage' && !authStore.hasRole('admin')) {
         return false
       }
       if (!deploymentCapabilities.isSupported(item.requiredCapability)) {

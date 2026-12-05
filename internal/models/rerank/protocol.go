@@ -9,6 +9,7 @@ import (
 
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/api"
+	"github.com/Tencent/WeKnora/internal/types"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -109,6 +110,13 @@ func (r *protocolReranker) Rerank(
 	// Ties keep the lower index, which keeps the order stable.
 	sort.SliceStable(results, func(i, j int) bool {
 		return results[i].RelevanceScore > results[j].RelevanceScore
+	})
+	texts := make([]string, 0, len(documents)+1)
+	texts = append(texts, query)
+	texts = append(texts, documents...)
+	tokens := api.EstimateTextTokens(texts)
+	api.RecordUsage(ctx, r.modelName, "rerank", true, &types.TokenUsage{
+		PromptTokens: tokens, TotalTokens: tokens,
 	})
 	return results, nil
 }

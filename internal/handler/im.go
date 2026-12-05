@@ -68,9 +68,14 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 		OutputMode      string     `json:"output_mode"`
 		Locale          string     `json:"locale"`
 		SessionMode     string     `json:"session_mode"`
-		KnowledgeBaseID string     `json:"knowledge_base_id"`
-		Credentials     types.JSON `json:"credentials"`
-		Enabled         *bool      `json:"enabled"`
+		KnowledgeBaseID    string     `json:"knowledge_base_id"`
+		KnowledgeBaseIDs   []string   `json:"knowledge_base_ids"`
+		FallbackReply      string     `json:"fallback_reply"`
+		HandoffEnabled     bool       `json:"handoff_enabled"`
+		HandoffHint        string     `json:"handoff_hint"`
+		RateLimitPerMinute int        `json:"rate_limit_per_minute"`
+		Credentials        types.JSON `json:"credentials"`
+		Enabled            *bool      `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -108,6 +113,16 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 	if err := h.imService.SetChannelKnowledgeBaseID(c.Request.Context(), channel, req.KnowledgeBaseID); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "knowledge base not found"})
 		return
+	}
+	if err := h.imService.SetChannelKnowledgeBaseIDs(c.Request.Context(), channel, req.KnowledgeBaseIDs); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "knowledge base not found"})
+		return
+	}
+	channel.FallbackReply = strings.TrimSpace(req.FallbackReply)
+	channel.HandoffEnabled = req.HandoffEnabled
+	channel.HandoffHint = strings.TrimSpace(req.HandoffHint)
+	if req.RateLimitPerMinute > 0 {
+		channel.RateLimitPerMinute = req.RateLimitPerMinute
 	}
 	if req.Enabled != nil {
 		channel.Enabled = *req.Enabled
@@ -243,10 +258,15 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 		OutputMode      *string    `json:"output_mode"`
 		Locale          *string    `json:"locale"`
 		SessionMode     *string    `json:"session_mode"`
-		KnowledgeBaseID *string    `json:"knowledge_base_id"`
-		Credentials     types.JSON `json:"credentials"`
-		Enabled         *bool      `json:"enabled"`
-		AgentID         *string    `json:"agent_id"`
+		KnowledgeBaseID    *string    `json:"knowledge_base_id"`
+		KnowledgeBaseIDs   *[]string  `json:"knowledge_base_ids"`
+		FallbackReply      *string    `json:"fallback_reply"`
+		HandoffEnabled     *bool      `json:"handoff_enabled"`
+		HandoffHint        *string    `json:"handoff_hint"`
+		RateLimitPerMinute *int       `json:"rate_limit_per_minute"`
+		Credentials        types.JSON `json:"credentials"`
+		Enabled            *bool      `json:"enabled"`
+		AgentID            *string    `json:"agent_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -279,6 +299,28 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "knowledge base not found"})
 			return
 		}
+	}
+	if req.KnowledgeBaseIDs != nil {
+		if err := h.imService.SetChannelKnowledgeBaseIDs(c.Request.Context(), channel, *req.KnowledgeBaseIDs); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "knowledge base not found"})
+			return
+		}
+	}
+	if req.FallbackReply != nil {
+		channel.FallbackReply = strings.TrimSpace(*req.FallbackReply)
+	}
+	if req.HandoffEnabled != nil {
+		channel.HandoffEnabled = *req.HandoffEnabled
+	}
+	if req.HandoffHint != nil {
+		channel.HandoffHint = strings.TrimSpace(*req.HandoffHint)
+	}
+	if req.RateLimitPerMinute != nil {
+		if *req.RateLimitPerMinute < 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "rate_limit_per_minute must be 0 or greater"})
+			return
+		}
+		channel.RateLimitPerMinute = *req.RateLimitPerMinute
 	}
 	if req.Credentials != nil {
 		channel.Credentials = req.Credentials

@@ -28,6 +28,9 @@
               <span v-if="agentDisplayName(ch)" class="channel-card__agent-name">
                 {{ agentDisplayName(ch) }}
               </span>
+              <span v-if="engagementStats[ch.id]" class="channel-card__agent-name">
+                {{ $t('embedPublish.engagement', engagementStats[ch.id]) }}
+              </span>
             </div>
             <div v-if="authStore.hasRole('admin')" class="channel-card__actions" @click.stop>
               <t-dropdown trigger="click" placement="bottom-right" attach="body" :options="channelMenuOptions(ch)"
@@ -415,6 +418,8 @@ import {
   buildSecureServerNodeExample,
   buildSecureServerGoExample,
   getEmbedChannelStats,
+  getEmbedEngagementStats,
+  type EmbedEngagementStats,
   clearEmbedStoredChatSession,
   clearEmbedStoredChatSessionIfAgentMismatch,
   type EmbedChannel,
@@ -464,6 +469,7 @@ const originsError = ref('')
 const drawerSnippetTab = ref<'iframe' | 'widget' | 'secure'>('iframe')
 const secureServerLangTab = ref<'node' | 'go'>('node')
 const sessionStats = ref<Record<string, number>>({})
+const engagementStats = ref<Record<string, { sessions: number; leads: number; conversion: string; up: number; down: number; reply: string }>>({})
 const agents = ref<CustomAgent[]>([])
 const createAgentId = ref('')
 const channelNameTouched = ref(false)
@@ -694,6 +700,21 @@ const load = async () => {
         const statsRes = await getEmbedChannelStats(ch.id)
         if (statsRes?.data?.session_count != null) {
           sessionStats.value = { ...sessionStats.value, [ch.id]: statsRes.data.session_count }
+        }
+        const engagement = await getEmbedEngagementStats(ch.id)
+        const row = engagement?.data as EmbedEngagementStats | undefined
+        if (row) {
+          engagementStats.value = {
+            ...engagementStats.value,
+            [ch.id]: {
+              sessions: row.session_count,
+              leads: row.lead_count,
+              conversion: `${Math.round((row.conversion_rate || 0) * 100)}%`,
+              up: row.up_count,
+              down: row.down_count,
+              reply: row.first_reply_ms ? `${Math.round(row.first_reply_ms / 100) / 10}s` : '—',
+            },
+          }
         }
       } catch {
         // Stats are best-effort for the channel list subtitle.

@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/models/api"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
+	"github.com/Tencent/WeKnora/internal/types"
 	ollamaapi "github.com/ollama/ollama/api"
 )
 
@@ -137,6 +139,10 @@ func (e *OllamaEmbedder) BatchEmbed(ctx context.Context, texts []string) ([][]fl
 	}
 
 	logger.GetLogger(ctx).Debugf("Embedding vector retrieval took: %v", time.Since(startTime))
+	tokens := api.EstimateTextTokens(texts)
+	api.RecordUsage(ctx, e.modelName, "embedding", true, &types.TokenUsage{
+		PromptTokens: tokens, TotalTokens: tokens,
+	})
 	return resp.Embeddings, nil
 }
 

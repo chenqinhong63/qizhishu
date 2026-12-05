@@ -518,6 +518,8 @@ type Message struct {
 	RunState string `json:"run_state,omitempty" gorm:"type:varchar(32);not null;default:''"`
 	// Whether this response is a fallback (no knowledge base match found)
 	IsFallback bool `json:"is_fallback,omitempty"`
+	// Feedback is the visitor rating of an assistant answer: up, down, or empty.
+	Feedback string `json:"feedback,omitempty" gorm:"type:varchar(8);not null;default:''"`
 	// Agent total execution duration in milliseconds (from query start to answer start)
 	AgentDurationMs int64 `json:"agent_duration_ms,omitempty" gorm:"column:agent_duration_ms;default:0"`
 	// LLM token usage aggregated across every round of the turn that produced this

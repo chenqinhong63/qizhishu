@@ -138,6 +138,12 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
         },
         {
+          path: "usage",
+          name: "usageMeter",
+          component: () => import("../views/usage/Usage.vue"),
+          meta: { requiresInit: true, requiresAuth: true, requiresAdmin: true }
+        },
+        {
           path: "knowledge-bases",
           name: "knowledgeBaseList",
           component: () => import("../views/knowledge/KnowledgeBaseList.vue"),

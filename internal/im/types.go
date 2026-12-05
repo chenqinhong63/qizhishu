@@ -25,8 +25,13 @@ type IMChannel struct {
 	Mode            string         `json:"mode"        gorm:"type:varchar(20);not null;default:'websocket'"`
 	OutputMode      string         `json:"output_mode"       gorm:"type:varchar(20);not null;default:'stream'"`
 	Locale          string         `json:"locale"            gorm:"type:varchar(16);not null;default:''"`
-	KnowledgeBaseID string         `json:"knowledge_base_id" gorm:"type:varchar(36);default:''"`
-	BotIdentity     string         `json:"bot_identity"      gorm:"type:varchar(255);not null;default:'';uniqueIndex:idx_im_channels_bot_identity,where:deleted_at IS NULL AND bot_identity != ''"`
+	KnowledgeBaseID  string            `json:"knowledge_base_id" gorm:"type:varchar(36);default:''"`
+	KnowledgeBaseIDs types.StringArray `json:"knowledge_base_ids" gorm:"type:jsonb;not null;default:'[]'"`
+	FallbackReply    string            `json:"fallback_reply" gorm:"type:text;not null;default:''"`
+	HandoffEnabled   bool              `json:"handoff_enabled" gorm:"not null;default:false"`
+	HandoffHint      string            `json:"handoff_hint" gorm:"type:text;not null;default:''"`
+	RateLimitPerMinute int             `json:"rate_limit_per_minute" gorm:"not null;default:0"`
+	BotIdentity     string         `json:"bot_identity"      gorm:"type:varchar(255);not null;default:'';index"`
 	SessionMode     string         `json:"session_mode"      gorm:"type:varchar(20);not null;default:'user'"`
 	Credentials     types.JSON     `json:"credentials"       gorm:"type:jsonb;not null;default:'{}'"`
 	CreatedAt       time.Time      `json:"created_at"`
@@ -51,7 +56,12 @@ type IMChannelSummary struct {
 	Mode                  string    `json:"mode"`
 	OutputMode            string    `json:"output_mode"`
 	Locale                string    `json:"locale"`
-	KnowledgeBaseID       string    `json:"knowledge_base_id"`
+	KnowledgeBaseID       string             `json:"knowledge_base_id"`
+	KnowledgeBaseIDs      types.StringArray  `json:"knowledge_base_ids"`
+	FallbackReply         string             `json:"fallback_reply"`
+	HandoffEnabled        bool               `json:"handoff_enabled"`
+	HandoffHint           string             `json:"handoff_hint"`
+	RateLimitPerMinute    int                `json:"rate_limit_per_minute"`
 	BotIdentity           string    `json:"bot_identity"`
 	SessionMode           string    `json:"session_mode"`
 	CredentialsConfigured bool      `json:"credentials_configured"`
@@ -72,6 +82,11 @@ func SummarizeIMChannel(ch IMChannel) IMChannelSummary {
 		OutputMode:            ch.OutputMode,
 		Locale:                ch.Locale,
 		KnowledgeBaseID:       ch.KnowledgeBaseID,
+		KnowledgeBaseIDs:      ch.KnowledgeBaseIDs,
+		FallbackReply:         ch.FallbackReply,
+		HandoffEnabled:        ch.HandoffEnabled,
+		HandoffHint:           ch.HandoffHint,
+		RateLimitPerMinute:    ch.RateLimitPerMinute,
 		BotIdentity:           ch.BotIdentity,
 		SessionMode:           ch.SessionMode,
 		CredentialsConfigured: imCredentialsConfigured(ch.Credentials),
@@ -107,6 +122,9 @@ func (ch *IMChannel) BeforeCreate(tx *gorm.DB) error {
 	}
 	if ch.OutputMode == "" {
 		ch.OutputMode = "stream"
+	}
+	if ch.KnowledgeBaseIDs == nil {
+		ch.KnowledgeBaseIDs = types.StringArray{}
 	}
 	if ch.SessionMode == "" {
 		ch.SessionMode = string(SessionModeUser)

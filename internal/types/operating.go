@@ -63,6 +63,20 @@ type MeetingActionBoardItem struct {
 	Overdue        bool      `json:"overdue"`
 }
 
+// SessionLead is contact information a visitor left with a session.
+type SessionLead struct {
+	ID        string    `json:"id" gorm:"type:varchar(36);primaryKey"`
+	TenantID  uint64    `json:"-"`
+	SessionID string    `json:"session_id"`
+	ChannelID string    `json:"channel_id"`
+	Name      string    `json:"name"`
+	Phone     string    `json:"phone"`
+	Company   string    `json:"company"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func (SessionLead) TableName() string { return "session_leads" }
+
 // MeetingActionBoardFilter selects the tenant action board.
 type MeetingActionBoardFilter struct {
 	Assignee   string `form:"assignee"`

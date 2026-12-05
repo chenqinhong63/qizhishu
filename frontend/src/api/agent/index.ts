@@ -358,6 +358,11 @@ export interface IMChannel {
   locale?: '' | 'zh-CN' | 'zh-TW' | 'en-US' | 'ko-KR' | 'ja-JP' | 'ru-RU';
   session_mode?: 'user' | 'thread';
   knowledge_base_id?: string;
+  knowledge_base_ids?: string[];
+  fallback_reply?: string;
+  handoff_enabled?: boolean;
+  handoff_hint?: string;
+  rate_limit_per_minute?: number;
   credentials: Record<string, any>;
   created_at?: string;
   updated_at?: string;
