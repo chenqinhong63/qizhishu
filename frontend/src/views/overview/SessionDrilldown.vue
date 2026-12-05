@@ -24,7 +24,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getSessionsList } from '@/api/chat/index'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
@@ -42,6 +42,8 @@ const hasFallback = computed(() => route.query.has_fallback === '1')
 const title = computed(() => {
   if (source.value.startsWith('im:')) return t('overview.channelSessions')
   if (hasFallback.value) return t('overview.fallbackSessions')
+  const sourceKey = `overview.source.${source.value}`
+  if (source.value !== 'all' && te(sourceKey)) return t(sourceKey)
   return t('overview.allSessions')
 })
 

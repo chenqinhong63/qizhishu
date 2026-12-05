@@ -829,6 +829,10 @@ const formData = ref({
 
 const channelMenuOptions = (channel: IMChannel | IMChannelOverview) => ([
   {
+    content: t('common.edit'),
+    value: 'edit',
+  },
+  {
     content: channel.enabled ? t('common.off') : t('common.on'),
     value: 'toggle',
   },
@@ -838,6 +842,10 @@ function handleChannelMenuClick(
   data: { value?: string },
   channel: IMChannel | IMChannelOverview,
 ) {
+  if (data.value === 'edit') {
+    openDrawer(channel);
+    return;
+  }
   if (data.value === 'toggle') {
     void handleToggle(channel);
   }

@@ -132,11 +132,7 @@ function goSessions(fallback = false) {
 }
 
 function goSource(source: string) {
-  if (source === 'web' || source === 'embed' || source === 'api') {
-    router.push({ path: '/platform/sessions', query: { source, since_days: String(days.value) } })
-    return
-  }
-  router.push({ path: '/platform/channels' })
+  router.push({ path: '/platform/sessions', query: { source, since_days: String(days.value) } })
 }
 
 async function load() {

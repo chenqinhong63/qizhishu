@@ -222,7 +222,13 @@ func citedReferencePredicate(db *gorm.DB) string {
 	if db.Dialector.Name() == "postgres" {
 		cast = "m.knowledge_references::text"
 	}
-	normalized := "REPLACE(REPLACE(REPLACE(" + cast + ", ' ', ''), char(10), ''), char(13), '')"
+	newline := "char(10)"
+	carriage := "char(13)"
+	if db.Dialector.Name() == "postgres" {
+		newline = "chr(10)"
+		carriage = "chr(13)"
+	}
+	normalized := "REPLACE(REPLACE(REPLACE(" + cast + ", ' ', ''), " + newline + ", ''), " + carriage + ", '')"
 	return normalized + " LIKE '[%' AND " + normalized + " <> '[]' AND " + normalized + " <> '' AND " + cast + " IS NOT NULL"
 }
 
