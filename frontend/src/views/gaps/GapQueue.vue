@@ -120,7 +120,7 @@ watch(status, load)
 </script>
 
 <style scoped>
-.gap-page { padding: 28px 32px 48px; }
+.gap-page { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 48px; }
 .gap-page__header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .gap-page h2 { margin: 0 0 6px; font-size: 22px; }
 .gap-page p, .gap-page small { color: var(--td-text-color-secondary); }

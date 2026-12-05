@@ -75,7 +75,7 @@ watch(() => route.fullPath, load)
 </script>
 
 <style scoped>
-.session-drill { padding: 28px 32px 48px; }
+.session-drill { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 48px; }
 .session-drill h2 { margin: 0 0 6px; }
 .session-drill p { color: var(--td-text-color-secondary); }
 .session-drill__error { color: var(--td-error-color); }

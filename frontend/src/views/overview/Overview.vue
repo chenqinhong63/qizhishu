@@ -156,7 +156,7 @@ watch(days, load)
 </script>
 
 <style scoped>
-.overview-page { padding: 28px 32px 48px; }
+.overview-page { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 48px; }
 .overview-page__header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
 .overview-page h2 { margin: 0 0 6px; font-size: 22px; }
 .overview-page p { margin: 0; color: var(--td-text-color-secondary); }
