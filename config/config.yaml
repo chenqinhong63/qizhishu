@@ -114,3 +114,15 @@ extract:
 tenant:
   # Enable cross-tenant access (can be enabled for intranet environments)
   enable_cross_tenant_access: false
+
+# Mail configuration (registration verification codes)
+# The sender is QQ Mail SMTP (free, no domain needed). The password is
+# the 16-digit QQ Mail authorization code, NOT the QQ login password,
+# and it only ever comes from the MAIL_SMTP_PASSWORD environment
+# variable — never commit it here.
+mail:
+  smtp_host: smtp.qq.com
+  smtp_port: 465
+  smtp_username: 1679917972@qq.com
+  smtp_password: ""
+  from_address: 1679917972@qq.com

@@ -40,6 +40,29 @@ type Config struct {
 	// against window.location.origin — fine for typical single-origin
 	// deployments. Sourced from FRONTEND_BASE_URL env at startup.
 	FrontendBaseURL string `yaml:"frontend_base_url" json:"frontend_base_url"`
+	// Mail configures outbound email (registration verification codes).
+	// Secrets (SMTP password = QQ Mail authorization code) come from
+	// environment variables only and must never be committed.
+	Mail *MailConfig `yaml:"mail" json:"mail"`
+}
+
+// MailConfig configures the SMTP sender used for registration
+// verification codes. Defaults target QQ Mail SMTP, which is free and
+// needs no domain; the sender must be the QQ mailbox itself.
+type MailConfig struct {
+	// SMTPHost is the SMTP server host. Default: smtp.qq.com.
+	SMTPHost string `yaml:"smtp_host" json:"smtp_host"`
+	// SMTPPort is the SMTP server port. Default: 465 (implicit TLS).
+	SMTPPort int `yaml:"smtp_port" json:"smtp_port"`
+	// SMTPUsername is the sender mailbox (full address).
+	SMTPUsername string `yaml:"smtp_username" json:"smtp_username"`
+	// SMTPPassword is the SMTP credential. For QQ Mail this is the
+	// 16-digit authorization code, NOT the QQ login password. Only
+	// sourced from the MAIL_SMTP_PASSWORD environment variable.
+	SMTPPassword string `yaml:"smtp_password" json:"-"`
+	// FromAddress is the From header. Default: same as SMTPUsername
+	// (QQ requires the sender to be the mailbox itself).
+	FromAddress string `yaml:"from_address" json:"from_address"`
 }
 
 // AgentConfig represents the global agent settings.
@@ -659,6 +682,7 @@ func LoadConfig() (*Config, error) {
 
 	// Validate configuration values
 	applyOIDCEnvOverrides(&cfg)
+	applyMailEnvOverrides(&cfg)
 	applyAgentEnvOverrides(&cfg)
 	applyKnowledgeBaseEnvOverrides(&cfg)
 	applyNetworkEnvOverrides()
@@ -762,10 +786,55 @@ func ValidateConfig(cfg *Config) error {
 		}
 	}
 
+	if cfg.Mail != nil && strings.TrimSpace(cfg.Mail.SMTPPassword) != "" {
+		if strings.TrimSpace(cfg.Mail.SMTPHost) == "" {
+			errs = append(errs, "mail.smtp_host is required when mail.smtp_password is set")
+		}
+		if strings.TrimSpace(cfg.Mail.SMTPUsername) == "" {
+			errs = append(errs, "mail.smtp_username is required when mail.smtp_password is set")
+		}
+	}
+
 	if len(errs) > 0 {
 		return fmt.Errorf("config validation errors: %s", strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// applyMailEnvOverrides fills the mail section from environment
+// variables (empty values never overwrite config.yaml) and applies
+// defaults. The SMTP password is only ever read from the environment
+// (MAIL_SMTP_PASSWORD) — it must never be committed to the repo.
+func applyMailEnvOverrides(cfg *Config) {
+	if cfg.Mail == nil {
+		cfg.Mail = &MailConfig{}
+	}
+	if value := strings.TrimSpace(os.Getenv("MAIL_SMTP_HOST")); value != "" {
+		cfg.Mail.SMTPHost = value
+	}
+	if cfg.Mail.SMTPHost == "" {
+		cfg.Mail.SMTPHost = "smtp.qq.com"
+	}
+	if value := strings.TrimSpace(os.Getenv("MAIL_SMTP_PORT")); value != "" {
+		if port, err := strconv.Atoi(value); err == nil && port > 0 && port <= 65535 {
+			cfg.Mail.SMTPPort = port
+		}
+	}
+	if cfg.Mail.SMTPPort == 0 {
+		cfg.Mail.SMTPPort = 465
+	}
+	if value := strings.TrimSpace(os.Getenv("MAIL_SMTP_USERNAME")); value != "" {
+		cfg.Mail.SMTPUsername = value
+	}
+	if value := strings.TrimSpace(os.Getenv("MAIL_SMTP_PASSWORD")); value != "" {
+		cfg.Mail.SMTPPassword = value
+	}
+	if value := strings.TrimSpace(os.Getenv("MAIL_FROM_ADDRESS")); value != "" {
+		cfg.Mail.FromAddress = value
+	}
+	if cfg.Mail.FromAddress == "" {
+		cfg.Mail.FromAddress = cfg.Mail.SMTPUsername
+	}
 }
 
 func applyOIDCEnvOverrides(cfg *Config) {

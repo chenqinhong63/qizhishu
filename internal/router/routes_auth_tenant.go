@@ -237,6 +237,10 @@ func RegisterAuthRoutes(r *gin.RouterGroup, handler *handler.AuthHandler, g *rba
 	publicAuthRL := middleware.PublicAuthRateLimit()
 	r.POST("/auth/register-by-invite", publicAuthRL, handler.RegisterByInvite)
 	r.POST("/auth/invitations/lookup", publicAuthRL, handler.LookupInvitationByToken)
+	// Registration verification code: unauthenticated, IP rate-limited
+	// (shared limiter with the invite surfaces). The send itself is
+	// further limited per email / per IP inside the service.
+	r.POST("/auth/send-verification-code", publicAuthRL, handler.SendVerificationCode)
 	r.POST("/auth/login", handler.Login)
 	r.POST("/auth/auto-setup", handler.AutoSetup)
 	r.GET("/auth/config", handler.GetAuthConfig)

@@ -278,6 +278,7 @@ export default {
     auth: {
       loginFailed: '登入失敗',
       registerFailed: '註冊失敗',
+      sendVerificationCodeFailed: '驗證碼傳送失敗',
       getUserFailed: '獲取使用者資訊失敗',
       getTenantFailed: '獲取空間資訊失敗',
       updatePreferencesFailed: '更新個性化設定失敗',

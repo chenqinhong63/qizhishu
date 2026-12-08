@@ -278,6 +278,7 @@ export default {
     auth: {
       loginFailed: '登录失败',
       registerFailed: '注册失败',
+      sendVerificationCodeFailed: '验证码发送失败',
       getUserFailed: '获取用户信息失败',
       getTenantFailed: '获取空间信息失败',
       updatePreferencesFailed: '更新个性化设置失败',

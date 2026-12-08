@@ -278,6 +278,7 @@ export default {
     auth: {
       loginFailed: '로그인 실패',
       registerFailed: '회원가입 실패',
+      sendVerificationCodeFailed: '인증 코드 전송 실패',
       getUserFailed: '사용자 정보 조회 실패',
       getTenantFailed: '워크스페이스 정보 조회 실패',
       updatePreferencesFailed: '개인 설정 업데이트 실패',

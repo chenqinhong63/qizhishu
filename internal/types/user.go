@@ -219,6 +219,17 @@ type RegisterRequest struct {
 	Email    string `json:"email"    binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
 
+	// VerificationCode is the 6-digit code sent to Email by
+	// POST /auth/send-verification-code. Required for public
+	// registration when the email verification service is wired
+	// (production); the handler enforces presence then. The tag is
+	// omitempty so legacy callers that bind this struct without a
+	// code (tests, OIDC auto-provision) still compile and validate —
+	// the service layer never checks this field. The code is
+	// one-time use and expires after 10 minutes. Invitation
+	// registration does not use this field.
+	VerificationCode string `json:"verification_code" binding:"omitempty,len=6"`
+
 	// TenantProvisioning is server-controlled registration context. It is
 	// deliberately excluded from JSON so a public caller cannot choose its
 	// own tenancy semantics. Empty preserves the historical behaviour and is

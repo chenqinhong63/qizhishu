@@ -471,6 +471,7 @@ export default {
     auth: {
       loginFailed: 'ログインに失敗しました',
       registerFailed: '登録に失敗しました',
+      sendVerificationCodeFailed: '認証コードの送信に失敗しました',
       getUserFailed: 'ユーザ情報の取得に失敗しました',
       getTenantFailed: 'ワークスペース情報の取得に失敗しました',
       updatePreferencesFailed: '個人設定の更新に失敗しました',

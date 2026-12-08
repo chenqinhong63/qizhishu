@@ -278,6 +278,7 @@ export default {
     auth: {
       loginFailed: 'Ошибка входа',
       registerFailed: 'Ошибка регистрации',
+      sendVerificationCodeFailed: 'Не удалось отправить код подтверждения',
       getUserFailed: 'Не удалось получить информацию о пользователе',
       getTenantFailed: 'Не удалось получить информацию о пространстве',
       updatePreferencesFailed: 'Не удалось обновить настройки',

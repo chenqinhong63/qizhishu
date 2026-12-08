@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/config"
@@ -48,6 +49,12 @@ type AuthHandler struct {
 	// fixtures — the share-link endpoints respond 503 rather than
 	// blocking the rest of the auth surface.
 	invitationSvc interfaces.TenantInvitationService
+	// emailVerification sends and verifies registration codes. Nil
+	// when the handler was constructed without a Redis client (legacy
+	// test fixtures / Lite mode without Redis) — Register then skips
+	// verification. Production always wires it via dig (see
+	// NewAuthHandler), so public registration there always verifies.
+	emailVerification *service.EmailVerificationService
 }
 
 // NewAuthHandler creates a new auth handler instance with the provided services
@@ -60,12 +67,16 @@ type AuthHandler struct {
 //     (which already accounted for the legacy DISABLE_REGISTRATION env coerce
 //     during config load). Mismatch impossible by construction since the
 //     handler always passes cfg's value as the def parameter to GetString.
+//   - rdb: Redis client for the email verification code store. May be nil
+//     (legacy test fixtures / Lite mode without Redis) — the handler then
+//     skips code verification. Production passes the dig-provided client.
 //
 // Returns a pointer to the newly created AuthHandler
 func NewAuthHandler(configInfo *config.Config,
 	userService interfaces.UserService, tenantService interfaces.TenantService,
 	systemSettingSvc interfaces.SystemSettingService,
 	invitationSvc interfaces.TenantInvitationService,
+	rdb *redis.Client,
 ) *AuthHandler {
 	// Boot-time guard: a nil-or-empty Auth section silently disables the
 	// invite_only gate (see Register below). Emit a loud one-shot log
@@ -77,12 +88,21 @@ func NewAuthHandler(configInfo *config.Config,
 				"registration_mode enforcement is disabled. This is almost certainly a wiring bug.",
 			configInfo)
 	}
+	var emailVerification *service.EmailVerificationService
+	if rdb != nil {
+		var mailCfg *config.MailConfig
+		if configInfo != nil {
+			mailCfg = configInfo.Mail
+		}
+		emailVerification = service.NewEmailVerificationService(mailCfg, rdb, userService)
+	}
 	return &AuthHandler{
-		configInfo:       configInfo,
-		userService:      userService,
-		tenantService:    tenantService,
-		systemSettingSvc: systemSettingSvc,
-		invitationSvc:    invitationSvc,
+		configInfo:        configInfo,
+		userService:       userService,
+		tenantService:     tenantService,
+		systemSettingSvc:  systemSettingSvc,
+		invitationSvc:     invitationSvc,
+		emailVerification: emailVerification,
 	}
 }
 
@@ -214,6 +234,32 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
+	// Verify the email code first, when the verification service is
+	// wired (production). A nil service (legacy test fixtures / Lite
+	// mode without Redis) skips verification. The code is one-time
+	// use: it is consumed even if the registration below fails on a
+	// duplicate username/email, so the user must request a new code.
+	if h.emailVerification != nil {
+		if req.VerificationCode == "" {
+			_ = c.Error(errors.NewValidationError("请输入验证码"))
+			return
+		}
+		if err := h.emailVerification.VerifyCode(ctx, req.Email, req.VerificationCode); err != nil {
+			switch {
+			case stderrors.Is(err, service.ErrCodeExpired):
+				_ = c.Error(errors.NewValidationError("验证码已过期，请重新发送"))
+			case stderrors.Is(err, service.ErrCodeMismatch):
+				_ = c.Error(errors.NewValidationError("验证码错误"))
+			case stderrors.Is(err, service.ErrMailNotConfigured):
+				_ = c.Error(errors.NewServiceUnavailableError("邮件服务未配置，请联系管理员"))
+			default:
+				logger.Errorf(ctx, "Failed to verify registration code: %v", err)
+				_ = c.Error(errors.NewInternalServerError("验证码校验失败，请稍后重试"))
+			}
+			return
+		}
+	}
+
 	// Validate password against the runtime policy (DB system_settings
 	// first). Register itself does not enforce this because OIDC
 	// auto-provision uses an untyped random secret the user never types.
@@ -245,6 +291,59 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	logger.Infof(ctx, "User registered successfully: %s", secutils.SanitizeForLog(user.Email))
 	c.JSON(http.StatusCreated, response)
+}
+
+// SendVerificationCode godoc
+// @Summary      发送注册验证码
+// @Description  向指定邮箱发送 6 位注册验证码（10 分钟有效，60 秒内只能发一次）
+// @Tags         认证
+// @Accept       json
+// @Produce      json
+// @Param        request  body      object  true  "邮箱"
+// @Success      200      {object}  map[string]any
+// @Failure      400      {object}  errors.AppError  "邮箱格式错误"
+// @Failure      429      {object}  errors.AppError  "发送太频繁或达到每日上限"
+// @Failure      503      {object}  errors.AppError  "邮件服务未配置"
+// @Router       /auth/send-verification-code [post]
+func (h *AuthHandler) SendVerificationCode(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	if h.emailVerification == nil {
+		_ = c.Error(errors.NewServiceUnavailableError("邮件服务未配置，请联系管理员"))
+		return
+	}
+
+	var req struct {
+		Email string `json:"email" binding:"required,email"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(errors.NewValidationError("Invalid email address"))
+		return
+	}
+	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
+
+	// Never reveal whether the email is registered: SendCode returns
+	// success for registered emails too (without sending anything).
+	// The code itself is never logged.
+	err := h.emailVerification.SendCode(ctx, req.Email, c.ClientIP())
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"message": "验证码已发送，请查收（收不到请查看垃圾箱）",
+		})
+	case stderrors.Is(err, service.ErrCodeCooldown):
+		_ = c.Error(errors.NewTooManyRequestsError("发送太频繁，请 60 秒后再试"))
+	case stderrors.Is(err, service.ErrCodeDailyLimit):
+		_ = c.Error(errors.NewTooManyRequestsError("今日发送次数已达上限，请明天再试"))
+	case stderrors.Is(err, service.ErrMailNotConfigured):
+		_ = c.Error(errors.NewServiceUnavailableError("邮件服务未配置，请联系管理员"))
+	case stderrors.Is(err, service.ErrInvalidEmail):
+		_ = c.Error(errors.NewValidationError("Invalid email address"))
+	default:
+		logger.Errorf(ctx, "Failed to send verification code to %s: %v", secutils.SanitizeForLog(req.Email), err)
+		_ = c.Error(errors.NewInternalServerError("验证码发送失败，请稍后重试"))
+	}
 }
 
 // Login godoc

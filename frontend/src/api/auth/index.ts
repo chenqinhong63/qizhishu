@@ -72,7 +72,18 @@ export interface OIDCConfigResponse {
 export interface RegisterRequest {
   username: string
   email: string
+  verification_code: string
   password: string
+}
+
+// 注册验证码发送接口
+export interface SendVerificationCodeRequest {
+  email: string
+}
+
+export interface SendVerificationCodeResponse {
+  success: boolean
+  message?: string
 }
 
 export interface RegisterResponse {
@@ -293,6 +304,21 @@ export async function register(data: RegisterRequest): Promise<RegisterResponse>
     return {
       success: false,
       message: error.message || t('error.auth.registerFailed')
+    }
+  }
+}
+
+/**
+ * 发送注册验证码（6 位数字，10 分钟有效，60 秒内只能发一次）
+ */
+export async function sendVerificationCode(email: string): Promise<SendVerificationCodeResponse> {
+  try {
+    const response = await post('/api/v1/auth/send-verification-code', { email } as SendVerificationCodeRequest)
+    return response as unknown as SendVerificationCodeResponse
+  } catch (error: any) {
+    return {
+      success: false,
+      message: error.message || t('error.auth.sendVerificationCodeFailed')
     }
   }
 }

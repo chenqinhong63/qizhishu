@@ -471,6 +471,7 @@ export default {
     auth: {
       loginFailed: 'Login failed',
       registerFailed: 'Registration failed',
+      sendVerificationCodeFailed: 'Failed to send verification code',
       getUserFailed: 'Failed to get user info',
       getTenantFailed: 'Failed to get workspace info',
       updatePreferencesFailed: 'Failed to update preferences',

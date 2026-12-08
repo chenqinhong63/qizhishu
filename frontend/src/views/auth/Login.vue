@@ -181,22 +181,7 @@
           </div>
 
           <div class="form-content">
-            <div class="login-methods" role="tablist" :aria-label="$t('auth.loginMethod')">
-              <button
-                v-for="method in loginMethods"
-                :key="method"
-                type="button"
-                role="tab"
-                class="login-method"
-                :class="{ 'login-method--active': loginMethod === method }"
-                :aria-selected="loginMethod === method"
-                @click="loginMethod = method"
-              >
-                {{ $t(`auth.loginMethods.${method}`) }}
-              </button>
-            </div>
-
-            <t-form v-if="loginMethod === 'email'" ref="formRef" :data="formData" :rules="formRules" @submit="handleLogin" layout="vertical"
+            <t-form ref="formRef" :data="formData" :rules="formRules" @submit="handleLogin" layout="vertical"
               label-align="top">
               <t-form-item :label="$t('auth.email')" name="email">
                 <t-input v-model="formData.email" :placeholder="$t('auth.emailPlaceholder')" type="text"
@@ -222,13 +207,6 @@
                 </t-button>
               </div>
             </t-form>
-
-            <div v-else class="login-method-pending">
-              <p>{{ $t('auth.methodUnavailable', { method: $t(`auth.loginMethods.${loginMethod}`) }) }}</p>
-              <t-button theme="default" variant="outline" size="large" block @click="loginMethod = 'email'">
-                {{ $t('auth.backToEmailLogin') }}
-              </t-button>
-            </div>
 
             <!-- Features list -->
             <div class="login-features">
@@ -284,6 +262,22 @@
               <t-form-item :label="$t('auth.email')" name="email">
                 <t-input v-model="registerData.email" :placeholder="$t('auth.emailPlaceholder')" type="text"
                   autocomplete="email" size="large" :disabled="loading" />
+              </t-form-item>
+
+              <!-- Invitation registration (share link) does not need a
+                   verification code: the invite link itself is the
+                   credential. Only self-service registration asks for one. -->
+              <t-form-item v-if="!inviteToken" :label="$t('auth.verificationCode')" name="verificationCode">
+                <div class="verification-code-row">
+                  <t-input v-model="registerData.verificationCode" :placeholder="$t('auth.verificationCodePlaceholder')"
+                    size="large" maxlength="6" inputmode="numeric" autocomplete="one-time-code" :disabled="loading"
+                    class="verification-code-input" />
+                  <t-button theme="default" variant="outline" size="large"
+                    :disabled="loading || codeCountdown > 0 || codeSending" :loading="codeSending"
+                    @click="handleSendVerificationCode">
+                    {{ codeCountdown > 0 ? $t('auth.resendAfter', { n: codeCountdown }) : $t('auth.sendVerificationCode') }}
+                  </t-button>
+                </div>
               </t-form-item>
 
               <t-form-item :label="$t('auth.password')" name="password">
@@ -347,6 +341,7 @@ import 'swiper/css/pagination'
 import {
   login,
   register,
+  sendVerificationCode,
   getOIDCAuthorizationURL,
   getOIDCConfig,
   autoSetup,
@@ -411,8 +406,6 @@ const isRegisterMode = ref(false)
 const showLanguageMenu = ref(false)
 const oidcEnabled = ref(false)
 const oidcProviderName = ref('')
-const loginMethods = ['email', 'wechat', 'qq', 'phone'] as const
-const loginMethod = ref<(typeof loginMethods)[number]>('email')
 // Wait for configuration before showing a registration entry.
 const registrationMode = ref('')
 const registrationEnabled = computed(() => canRegister(registrationMode.value, !!inviteLookup.value))
@@ -457,9 +450,58 @@ const formData = reactive<{ [key: string]: any }>({
 const registerData = reactive<{ [key: string]: any }>({
   username: '',
   email: '',
+  verificationCode: '',
   password: '',
   confirmPassword: ''
 })
+
+// Verification-code send state: 60-second resend countdown.
+const codeCountdown = ref(0)
+const codeSending = ref(false)
+const codeTimer = ref<ReturnType<typeof setInterval> | null>(null)
+
+const clearCodeTimer = () => {
+  if (codeTimer.value) {
+    clearInterval(codeTimer.value)
+    codeTimer.value = null
+  }
+  codeCountdown.value = 0
+}
+
+onBeforeUnmount(() => {
+  clearCodeTimer()
+})
+
+// Send a registration verification code to the email in the form.
+const handleSendVerificationCode = async () => {
+  const email = String(registerData.email || '').trim()
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    MessagePlugin.warning(t('auth.emailInvalid'))
+    return
+  }
+  if (codeCountdown.value > 0 || codeSending.value) return
+  codeSending.value = true
+  try {
+    const response = await sendVerificationCode(email)
+    if (response.success) {
+      MessagePlugin.success(t('auth.verificationCodeSent'))
+      clearCodeTimer()
+      codeCountdown.value = 60
+      codeTimer.value = setInterval(() => {
+        codeCountdown.value -= 1
+        if (codeCountdown.value <= 0) {
+          clearCodeTimer()
+        }
+      }, 1000)
+    } else {
+      MessagePlugin.error(response.message || t('auth.verificationCodeSendFailed'))
+    }
+  } catch (error: any) {
+    MessagePlugin.error(error.message || t('auth.verificationCodeSendFailed'))
+  } finally {
+    codeSending.value = false
+  }
+}
 
 // Login form validation rules
 const formRules = computed(() => ({
@@ -490,6 +532,20 @@ const registerRules = computed(() => ({
     { required: true, message: t('auth.emailRequired'), type: 'error' },
     { email: true, message: t('auth.emailInvalid'), type: 'error' }
   ],
+  // Invitation registration (share link) hides the code field, so the
+  // rule only applies to self-service registration.
+  ...(inviteToken.value
+    ? {}
+    : {
+        verificationCode: [
+          { required: true, message: t('auth.verificationCodeRequired'), type: 'error' },
+          {
+            pattern: /^\d{6}$/,
+            message: t('auth.verificationCodeInvalid'),
+            type: 'error'
+          }
+        ]
+      }),
   password: newPasswordRules(t, complexPasswordEnabled.value),
   confirmPassword: [
     { required: true, message: t('auth.confirmPasswordRequired'), type: 'error' },
@@ -508,6 +564,7 @@ const toggleMode = () => {
   Object.keys(registerData).forEach(key => {
     (registerData as any)[key] = ''
   })
+  clearCodeTimer()
 }
 
 // Toggle language menu
@@ -737,6 +794,7 @@ const handleRegister = async () => {
     const response = await register({
       username: registerData.username,
       email: registerData.email,
+      verification_code: registerData.verificationCode,
       password: registerData.password
     })
 
@@ -751,7 +809,12 @@ const handleRegister = async () => {
       Object.keys(registerData).forEach(key => {
         (registerData as any)[key] = ''
       })
+      clearCodeTimer()
     } else {
+      // The code is consumed server-side once verified, even when
+      // registration then fails (e.g. duplicate username), so clear
+      // it and ask the user to request a new one.
+      registerData.verificationCode = ''
       MessagePlugin.error(response.message || t('auth.registerFailed'))
     }
   } catch (error: any) {
@@ -1537,37 +1600,20 @@ onMounted(async () => {
   margin: 20px 0 16px 0;
 }
 
-.login-methods {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.verification-code-row {
+  display: flex;
   gap: 8px;
-  margin-bottom: 18px;
+  align-items: stretch;
 }
 
-.login-method {
-  height: 36px;
-  border: 1px solid var(--td-component-border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--td-text-color-secondary);
-  font-size: 13px;
-  cursor: pointer;
+.verification-code-row .verification-code-input {
+  flex: 1;
+  min-width: 0;
 }
 
-.login-method--active {
-  border-color: #2ba471;
-  color: #2ba471;
-  background: #f3fbf7;
-}
-
-.login-method-pending {
-  padding: 8px 0 4px;
-  color: var(--td-text-color-secondary);
-  line-height: 1.6;
-}
-
-.login-method-pending p {
-  margin: 0 0 16px;
+.verification-code-row .t-button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .oidc-divider {
