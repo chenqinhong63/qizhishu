@@ -12,6 +12,7 @@ import employee from './ko-KR/employee.ts'
 import customer from './ko-KR/customer.ts'
 import contract from './ko-KR/contract.ts'
 import employeeOnboarding from './ko-KR/employee-onboarding.ts'
+import followUp from './ko-KR/follow-up.ts'
 
 export default {
   ...common,
@@ -28,4 +29,5 @@ export default {
   ...customer,
   ...contract,
   ...employeeOnboarding,
+  ...followUp,
 }

@@ -179,6 +179,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(repository.NewCustomerRepository))
 	must(container.Provide(repository.NewContractRepository))
 	must(container.Provide(repository.NewOnboardingRepository))
+	must(container.Provide(repository.NewFollowUpRepository))
 	must(container.Provide(repository.NewSessionRepository))
 	must(container.Provide(repository.NewMessageRepository))
 	must(container.Provide(repository.NewMessageSuggestionRepository))
@@ -413,12 +414,14 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// Collaboration workers bind SessionService after the dependency graph is built.
 	must(container.Provide(service.NewAgentCollaboration))
 	must(container.Provide(service.NewNotificationService))
+	must(container.Provide(service.NewEnterpriseNoticeWriter))
 	must(container.Provide(service.NewAutomationService))
 	must(container.Provide(service.NewMeetingService))
 	must(container.Provide(service.NewContributionService))
 	must(container.Provide(service.NewCustomerService))
 	must(container.Provide(service.NewContractService))
 	must(container.Provide(service.NewOnboardingService))
+	must(container.Provide(service.NewFollowUpService))
 	must(container.Provide(service.NewAgentService))
 
 	// Session service (depends on agent service)
@@ -809,6 +812,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(handler.NewCustomerHandler))
 	must(container.Provide(handler.NewContractHandler))
 	must(container.Provide(handler.NewOnboardingHandler))
+	must(container.Provide(handler.NewFollowUpHandler))
 
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))

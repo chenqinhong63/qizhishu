@@ -12,6 +12,7 @@ import employee from './zh-CN/employee.ts'
 import customer from './zh-CN/customer.ts'
 import contract from './zh-CN/contract.ts'
 import employeeOnboarding from './zh-CN/employee-onboarding.ts'
+import followUp from './zh-CN/follow-up.ts'
 
 export default {
   ...common,
@@ -28,4 +29,5 @@ export default {
   ...customer,
   ...contract,
   ...employeeOnboarding,
+  ...followUp,
 }

@@ -4,18 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Tencent/WeKnora/internal/handler"
-	"github.com/Tencent/WeKnora/internal/middleware"
-	"github.com/Tencent/WeKnora/internal/types"
 )
-
-// OwnedFollowUpOrAdmin gates mutations on one follow-up: its author or
-// any Admin+. Same matrix as OwnedMeetingOrAdmin; the follow_ups table
-// has an author_id column, so the handler lookup returns the author.
-// Defined here, not in rbac.go, so this lane does not touch the shared
-// file; the merge step may move it next to OwnedCustomerOrAdmin.
-func (g *rbacGuards) OwnedFollowUpOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
-	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
-}
 
 // RegisterFollowUpRoutes registers the follow-up flow, a sub-resource of
 // customers (not a standalone module group).

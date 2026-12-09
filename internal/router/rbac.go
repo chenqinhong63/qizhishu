@@ -491,6 +491,13 @@ func (g *rbacGuards) OwnedOnboardingOrAdmin(lookup middleware.CreatorLookup) gin
 	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
 }
 
+// OwnedFollowUpOrAdmin gates mutations on one follow-up: its author or
+// any Admin+. Same matrix as OwnedMeetingOrAdmin; the follow_ups table
+// has an author_id column, so the handler lookup returns the author.
+func (g *rbacGuards) OwnedFollowUpOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
+	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
+}
+
 // OwnedKBOrAdminFromKbIDParam is the same matrix as OwnedKBOrAdmin but
 // addresses the KB via :kbId (used by /initialization/* routes). KB
 // configuration changes — picking the embedding/parser/storage
