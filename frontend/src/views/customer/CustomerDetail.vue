@@ -63,8 +63,63 @@
       </div>
 
       <section class="customer-detail__section">
-        <p class="customer-detail__hint">{{ t('customer.detail.followupsComing') }}</p>
+        <div class="customer-detail__section-header">
+          <h3>{{ t('followUp.title') }}</h3>
+          <t-button
+            v-if="canCreateFollowUp"
+            theme="primary"
+            size="small"
+            variant="outline"
+            @click="openCreateFollowUp"
+          >
+            {{ t('followUp.add') }}
+          </t-button>
+        </div>
+
+        <div v-if="followUpsLoading" class="loading-container">
+          <t-loading :text="t('common.loading')" />
+        </div>
+
+        <t-alert v-else-if="followUpsError" theme="error" :message="followUpsError">
+          <template #operation>
+            <span role="button" tabindex="0" @click="loadFollowUps()" @keydown.enter="loadFollowUps()">{{
+              t('common.retry')
+            }}</span>
+          </template>
+        </t-alert>
+
+        <t-empty v-else-if="followUps.length === 0" :title="t('followUp.empty')" :description="t('followUp.emptyHint')" />
+
+        <ul v-else class="customer-detail__follow-ups">
+          <li v-for="fu in followUps" :key="fu.id" class="customer-detail__follow-up">
+            <p class="customer-detail__follow-up-result">{{ fu.result || '—' }}</p>
+            <p v-if="fu.note" class="customer-detail__follow-up-note">{{ fu.note }}</p>
+            <p class="customer-detail__follow-up-meta">
+              <span>{{ t('followUp.columns.nextFollow') }}：{{ formatTime(fu.next_follow_at) }}</span>
+              <span>{{ t('followUp.columns.createdAt') }}：{{ formatTime(fu.created_at) }}</span>
+            </p>
+            <div v-if="canModifyFollowUp(fu)" class="customer-detail__follow-up-actions">
+              <t-button variant="text" size="small" @click="openEditFollowUp(fu)">{{
+                t('common.edit')
+              }}</t-button>
+              <t-popconfirm
+                :content="t('followUp.deleteConfirm')"
+                @confirm="removeFollowUp(fu)"
+              >
+                <t-button variant="text" size="small" theme="danger">{{ t('common.delete') }}</t-button>
+              </t-popconfirm>
+            </div>
+          </li>
+        </ul>
       </section>
+
+      <CreateFollowUpDialog
+        v-model:visible="followUpDialogVisible"
+        :customer-id="customer.id"
+        :follow-up="editingFollowUp"
+        @created="onFollowUpChanged"
+        @updated="onFollowUpChanged"
+      />
     </template>
   </main>
 </template>
@@ -83,6 +138,13 @@ import {
   type CustomerStage,
   type CustomerValueLevel,
 } from '@/api/customer'
+import {
+  listFollowUps,
+  deleteFollowUp,
+  type FollowUp,
+  type FollowUpListItem,
+} from '@/api/followUp'
+import CreateFollowUpDialog from './CreateFollowUpDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { customerStageTheme, customerValueTheme } from './customerListState'
 
@@ -95,6 +157,13 @@ const customer = ref<Customer | null>(null)
 const loading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
+
+// Follow-up timeline (TASK-B2): newest first, server-paged.
+const followUps = ref<FollowUpListItem[]>([])
+const followUpsLoading = ref(false)
+const followUpsError = ref('')
+const followUpDialogVisible = ref(false)
+const editingFollowUp = ref<FollowUp | null>(null)
 
 const form = reactive({
   contactName: '',
@@ -117,6 +186,16 @@ const canEdit = computed(
     !!customer.value &&
     (customer.value.owner_id === authStore.currentUserId || authStore.hasRole('admin')),
 )
+
+// Any contributor may write a follow-up on a customer they can see;
+// the server gates creation by role, not by ownership.
+const canCreateFollowUp = computed(() => authStore.hasRole('contributor'))
+
+// The server is the authority (author or admin); this only decides
+// whether to show the buttons.
+function canModifyFollowUp(fu: FollowUpListItem): boolean {
+  return fu.author_id === authStore.currentUserId || authStore.hasRole('admin')
+}
 
 const dirty = computed(() => {
   if (!customer.value) return false
@@ -157,10 +236,62 @@ async function load() {
     customer.value = res.data
     fillForm(res.data)
     loadError.value = ''
+    void loadFollowUps()
   } catch (e: any) {
     loadError.value = e?.message || t('customer.messages.loadDetailFailed')
   } finally {
     loading.value = false
+  }
+}
+
+async function loadFollowUps() {
+  const id = String(route.params.customerId || '')
+  if (!id) return
+  followUpsLoading.value = true
+  try {
+    const res = await listFollowUps(id, { page: 1, page_size: 20 })
+    followUps.value = res.data
+    followUpsError.value = ''
+  } catch (e: any) {
+    followUpsError.value = e?.message || t('followUp.messages.loadFailed')
+  } finally {
+    followUpsLoading.value = false
+  }
+}
+
+function openCreateFollowUp() {
+  editingFollowUp.value = null
+  followUpDialogVisible.value = true
+}
+
+function openEditFollowUp(fu: FollowUpListItem) {
+  editingFollowUp.value = {
+    id: fu.id,
+    customer_id: fu.customer_id,
+    author_id: fu.author_id,
+    result: fu.result,
+    next_follow_at: fu.next_follow_at,
+    note: fu.note,
+    created_at: fu.created_at,
+    updated_at: fu.updated_at,
+  }
+  followUpDialogVisible.value = true
+}
+
+// After a create or an update, reload the customer (its stamped
+// follow-up dates) and the timeline.
+function onFollowUpChanged() {
+  void load()
+}
+
+async function removeFollowUp(fu: FollowUpListItem) {
+  if (!customer.value) return
+  try {
+    await deleteFollowUp(customer.value.id, fu.id)
+    MessagePlugin.success(t('followUp.messages.deleteSuccess'))
+    void loadFollowUps()
+  } catch (e: any) {
+    MessagePlugin.error(e?.message || t('followUp.messages.deleteFailed'))
   }
 }
 
