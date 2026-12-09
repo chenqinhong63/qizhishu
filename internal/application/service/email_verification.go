@@ -314,8 +314,13 @@ func (s *EmailVerificationService) sendMail(ctx context.Context, to, code string
 	}
 	defer func() { _ = wc.Close() }()
 
-	subject := mime.QEncoding.Encode("utf-8", "注册验证码")
-	body := "您的注册验证码是：" + code + "，10 分钟内有效，请尽快完成注册。\r\n" +
+	subject := mime.QEncoding.Encode("utf-8", "【企知枢】注册验证码")
+	body := "您好，欢迎注册企知枢！\r\n" +
+		"\r\n" +
+		"您的注册验证码是：" + code + "，10 分钟内有效，请尽快完成注册。\r\n" +
+		"\r\n" +
+		"企知枢是您企业的 AI 知识库与智能助手，注册后即可使用知识问答、文档管理、会议纪要等功能。\r\n" +
+		"\r\n" +
 		"如果不是您本人操作，请忽略这封邮件。\r\n" +
 		"收不到验证码时请查看垃圾箱。"
 	msg := "From: " + from + "\r\n" +
