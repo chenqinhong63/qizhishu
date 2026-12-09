@@ -9,8 +9,8 @@ import (
 )
 
 // TestEnterpriseSchedulerStartStop proves the scheduler registers exactly
-// two entries (brief + scan), that Start is idempotent, and that Stop
-// returns cleanly with no job in flight.
+// three entries (brief + hourly scan + 08:30 scan), that Start is idempotent,
+// and that Stop returns cleanly with no job in flight.
 func TestEnterpriseSchedulerStartStop(t *testing.T) {
 	f := newBriefFixture(t, true)
 	scan := NewEnterpriseScanJob(
@@ -24,20 +24,22 @@ func TestEnterpriseSchedulerStartStop(t *testing.T) {
 	sched := NewEnterpriseScheduler(f.job, scan)
 
 	require.NoError(t, sched.Start(context.Background()))
-	require.Equal(t, 2, sched.EntryCount())
+	require.Equal(t, 3, sched.EntryCount())
 
-	// Second Start is a no-op: still exactly two entries, no duplicate.
+	// Second Start is a no-op: still exactly three entries, no duplicate.
 	require.NoError(t, sched.Start(context.Background()))
-	require.Equal(t, 2, sched.EntryCount())
+	require.Equal(t, 3, sched.EntryCount())
 
 	sched.Stop()
-	require.Equal(t, 2, sched.EntryCount())
+	require.Equal(t, 3, sched.EntryCount())
 }
 
-// TestEnterpriseSchedulerNextFireTimes proves both entries fire at the
+// TestEnterpriseSchedulerNextFireTimes proves the entries fire at the
 // right wall-clock times in Asia/Shanghai: the brief at 08:30, the scan
-// at the top of the hour. If the cron ran in UTC instead, the brief's
-// next fire converted to Shanghai time would read 16:30, not 08:30.
+// at the top of the hour and also at 08:30 (the extra morning entry, so
+// T-day contract reminders have a scan at the spec's 08:30 time). If the
+// cron ran in UTC instead, the brief's next fire converted to Shanghai
+// time would read 16:30, not 08:30.
 func TestEnterpriseSchedulerNextFireTimes(t *testing.T) {
 	f := newBriefFixture(t, true)
 	scan := NewEnterpriseScanJob(
@@ -53,7 +55,7 @@ func TestEnterpriseSchedulerNextFireTimes(t *testing.T) {
 	t.Cleanup(func() { sched.Stop() })
 
 	entries := sched.cron.Entries()
-	require.Len(t, entries, 2)
+	require.Len(t, entries, 3)
 
 	var sawBrief, sawScan bool
 	for _, e := range entries {

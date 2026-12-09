@@ -211,6 +211,39 @@ func TestEnterpriseBriefJobWritesPerUserBriefs(t *testing.T) {
 	require.Empty(t, briefNotices(t, f, "e"))
 }
 
+// TestEnterpriseBriefFollowupOverdueAtExactlyThreeDays verifies the US-06
+// boundary in the brief: a customer whose last contact was exactly 3
+// whole days ago appears in the brief, while one at 2 days does not.
+func TestEnterpriseBriefFollowupOverdueAtExactlyThreeDays(t *testing.T) {
+	f := newBriefFixture(t, true)
+	at := func(y, m, d, h int) *time.Time {
+		v := time.Date(y, time.Month(m), d, h, 0, 0, 0, time.UTC)
+		return &v
+	}
+	// now is 2026-10-19 08:30 CST (00:30 UTC): 2026-10-16 00:00 UTC is
+	// exactly 3 whole days before, 2026-10-17 00:00 UTC is 2 days.
+	extra := []*types.Customer{
+		{ID: "c9", TenantID: 7, Name: "客户壬", OwnerID: "s2", Stage: types.CustomerStageFollowingUp, LastFollowedAt: at(2026, 10, 16, 0)},
+		{ID: "c10", TenantID: 7, Name: "客户癸", OwnerID: "s2", Stage: types.CustomerStageFollowingUp, LastFollowedAt: at(2026, 10, 17, 0)},
+	}
+	for _, c := range extra {
+		c.CreatedAt = time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)
+		require.NoError(t, f.db.Create(c).Error)
+	}
+
+	res, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	require.False(t, res.SkippedQuietHours)
+
+	// s2's brief: follow-up top-2 is now 客户丙 (4d) and 客户壬 (3d);
+	// 客户癸 (2d) must not appear.
+	s2 := briefNotices(t, f, "s2")
+	require.Len(t, s2, 1)
+	require.Contains(t, s2[0].Body, "客户壬")
+	require.Contains(t, s2[0].Body, "3 天未跟进")
+	require.NotContains(t, s2[0].Body, "客户癸")
+}
+
 // TestEnterpriseBriefJobSkipsQuietHours verifies a run inside 22:00–08:00
 // Asia/Shanghai scans nothing and writes nothing.
 func TestEnterpriseBriefJobSkipsQuietHours(t *testing.T) {

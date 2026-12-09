@@ -5,8 +5,8 @@
 // 静默）。数字与日期只从数据库取；不发 IM、不发邮件。
 //
 // 三类事件（详细计划 §4 的默认口径；边界定义与 C2 简报一致，
-// "3 天未跟进" = 上次跟进超过 3 整天，won/lost 的客户不进扫描）：
-//   - 跟进：客户 3 天未跟进（上次跟进超过 3 天，或从未跟进时按建档日
+// "3 天未跟进" = 上次跟进满 3 整天，won/lost 的客户不进扫描）：
+//   - 跟进：客户 3 天未跟进（上次跟进满 3 天，或从未跟进时按建档日
 //     算），或下次跟进日就是今天；两者同时满足时只发逾期那条，
 //     一个客户一次扫描最多一条跟进通知；
 //   - 高价值升级：value_level = high 且 7 天未回复时，另给老板
@@ -65,9 +65,8 @@ const (
 	enterpriseScanMaxScanPages = 10
 	enterpriseScanPageSize     = 100
 	// enterpriseScanFollowupOverdueDays is the "3 days without follow-up"
-	// threshold, shared with the daily brief (C2): strictly more than 3
-	// whole days since the last contact (or since creation, if never
-	// followed up).
+	// threshold, shared with the daily brief (C2): at least 3 whole days
+	// since the last contact (or since creation, if never followed up).
 	enterpriseScanFollowupOverdueDays = 3
 	// enterpriseScanHighValueEscalationDays is the boss escalation
 	// threshold for high-value prospects (detailed plan §4, US-07):
@@ -268,7 +267,7 @@ func (j *EnterpriseScanJob) notify(
 }
 
 // followupEvents returns the due follow-up events for one tenant:
-// overdue (>3 days), due-today, and the high-value 7-day escalation.
+// overdue (>=3 days), due-today, and the high-value 7-day escalation.
 // One customer yields at most one of overdue/due-today; the escalation
 // is a separate event with its own source.
 func (j *EnterpriseScanJob) followupEvents(
@@ -308,7 +307,7 @@ func enterpriseScanFollowupEvents(c *types.CustomerListItem, today types.DateOnl
 	overdue := int(now.Sub(*last).Hours() / 24)
 	var out []enterpriseScanEvent
 	switch {
-	case overdue > enterpriseScanFollowupOverdueDays:
+	case overdue >= enterpriseScanFollowupOverdueDays:
 		var detail string
 		if neverFollowed {
 			detail = "未跟进过，建档 " + shanghaiDate(c.CreatedAt)
@@ -397,7 +396,7 @@ func enterpriseScanContractEvent(k *types.Contract, now time.Time) (enterpriseSc
 	return enterpriseScanEvent{
 		Kind:       EnterpriseNoticeContractExpiry,
 		Title:      fmt.Sprintf("合同%s到期：%s（%d 天后到期）", stage, k.Name, days),
-		Body:       fmt.Sprintf("合同 %s（对方 %s）%s 到期，到期日 %s。\n数据来源：contracts 表。", k.Name, k.Counterparty, stage, k.EndDate.String()),
+		Body:       fmt.Sprintf("合同 %s（对方 %s）%s 到期，到期日 %s，负责人 %s。\n数据来源：contracts 表。", k.Name, k.Counterparty, stage, k.EndDate.String(), k.OwnerID),
 		Link:       "/platform/contracts/" + k.ID,
 		SourceType: "enterprise_scan",
 		SourceID:   "scan:contract:" + k.ID + ":" + stage,

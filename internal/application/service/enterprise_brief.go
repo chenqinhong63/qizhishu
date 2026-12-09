@@ -15,7 +15,7 @@
 //     /platform，简报是行动清单不是只读浏览）。
 //
 // 三类待办的取数规则（全部用仓库已有的查询 + 应用层日期判断）：
-//   - 跟进：排除 won/lost；上次跟进（含从未跟进时按建档日算）超过 3 天，
+//   - 跟进：排除 won/lost；上次跟进（含从未跟进时按建档日算）满 3 天，
 //     或下次跟进日就是今天；按逾期天数倒序取最多 2 条；
 //   - 合同：只取 active、到期日在今天起 30 天内的，按到期日升序取最多 2 条
 //     （已过期的不进简报，过期提醒是 C3 扫描的职责）；
@@ -284,7 +284,7 @@ func (j *EnterpriseBriefJob) followupItems(
 			overdue := int(now.Sub(*last).Hours() / 24)
 			var line string
 			switch {
-			case overdue > 3:
+			case overdue >= 3:
 				parts := []string{}
 				if neverFollowed {
 					parts = append(parts, "未跟进过，建档 "+shanghaiDate(c.CreatedAt))

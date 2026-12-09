@@ -14,13 +14,19 @@ import (
 // the numbers in a reminder must come from the database, not from model
 // text. The four tools above return structured rows; this renderer turns
 // those rows into the Chinese draft, cites the source table per section, and
-// never invents a figure. The rendered text is the run's draft: an Automation
-// run stores it in AutomationRun.Answer, and the existing runner moves the
-// run to awaiting_approval with a pending agent_prompts entry (see
+// never invents a figure.
+//
+// Where the draft comes from: an interactive agent session that calls the
+// four read-only tools. The session's Automation run stores the rendered
+// text in AutomationRun.Answer, and the existing runner moves the run to
+// awaiting_approval with a pending agent_prompts entry (see
 // automation_runner.go record()), after which NotificationService.Notify
-// writes a DB-only notification. Nothing here sends IM/mail or writes
-// business tables — approval happens before any external send, by a
-// ConfirmedTool-gated write tool, which is out of scope for this MVP.
+// writes a DB-only notification. The scheduled brief/scan jobs do NOT
+// produce drafts: they are pure database scans driven by robfig/cron and
+// write notifications directly via the notice writer; they never call this
+// renderer and never run an Automation record. Nothing here sends IM/mail
+// or writes business tables — approval happens before any external send,
+// by a ConfirmedTool-gated write tool, which is out of scope for this MVP.
 // ---------------------------------------------------------------------------
 
 // EnterpriseDraftInput is everything RenderEnterpriseDraft needs. Every

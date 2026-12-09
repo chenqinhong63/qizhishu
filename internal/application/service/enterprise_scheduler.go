@@ -19,6 +19,13 @@ import (
 // boundary never shifts a reminder by a day.
 const enterpriseBriefCronExprSeconds = "0 " + EnterpriseBriefCronExpr
 
+// enterpriseScanMorningCronExprSeconds is an extra 08:30 scan entry: the
+// spec requires T-30/T-7/T-1 contract reminders to arrive at 08:30, but
+// the hourly scan's first run after quiet hours (22:00–08:00) is 08:00.
+// Registering the scan at 08:30 as well guarantees a scan fires at that
+// time; the hourly entry is untouched.
+const enterpriseScanMorningCronExprSeconds = "0 30 8 * * *"
+
 // enterpriseJobRunTimeout bounds one brief/scan run so a stuck database
 // call cannot hold the cron goroutine past the next tick. The jobs are
 // idempotent (the notice writer dedups), so a timed-out run is simply
@@ -53,9 +60,9 @@ func NewEnterpriseScheduler(brief *EnterpriseBriefJob, scan *EnterpriseScanJob) 
 	}
 }
 
-// Start registers the brief and scan entries and begins the background
-// runner. Idempotent — repeated calls are a no-op so wiring code can call
-// Start without coordinating ordering.
+// Start registers the brief, hourly scan, and 08:30 scan entries and
+// begins the background runner. Idempotent — repeated calls are a no-op
+// so wiring code can call Start without coordinating ordering.
 func (s *EnterpriseScheduler) Start(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -78,10 +85,18 @@ func (s *EnterpriseScheduler) Start(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
+	if _, err := s.cron.AddFunc(enterpriseScanMorningCronExprSeconds, func() {
+		s.runJob(context.Background(), "scan", func(ctx context.Context) error {
+			_, err := s.scan.Run(ctx)
+			return err
+		})
+	}); err != nil {
+		return err
+	}
 	s.cron.Start()
 	s.started = true
-	logger.Infof(ctx, "[EnterpriseScheduler] started (brief %s, scan %s)",
-		enterpriseBriefCronExprSeconds, EnterpriseScanCronExprSeconds)
+	logger.Infof(ctx, "[EnterpriseScheduler] started (brief %s, scan %s, morning scan %s)",
+		enterpriseBriefCronExprSeconds, EnterpriseScanCronExprSeconds, enterpriseScanMorningCronExprSeconds)
 	return nil
 }
 

@@ -208,6 +208,17 @@ func TestEnterpriseScanJobWritesOneNoticePerEvent(t *testing.T) {
 	}
 	require.Equal(t, 1, escalations)
 
+	// Contract reminders name the responsible owner (spec: contract
+	// name, counterparty, expiry date, owner).
+	contractNotices := 0
+	for _, n := range boss {
+		if strings.Contains(n.SourceID, "scan:contract:k1") {
+			contractNotices++
+			require.Contains(t, n.Body, "负责人 s1")
+		}
+	}
+	require.Equal(t, 1, contractNotices)
+
 	// Sales s1: 3 overdue (甲/己/庚) + 1 due-today (乙) + 2 contract
 	// (甲 T-30, 乙 T-7) = 6; no escalation, no onboarding, no tenant-8 rows.
 	s1 := scanNotices(t, f, "s1")
@@ -252,6 +263,50 @@ func TestEnterpriseScanJobWritesOneNoticePerEvent(t *testing.T) {
 		require.NotContains(t, n.Body, "服务协议丁", "no reminder stage must not trigger")
 		require.NotContains(t, n.Body, "客户丁", "1 day since follow-up must not trigger")
 	}
+}
+
+// TestEnterpriseScanFollowupOverdueAtExactlyThreeDays verifies the US-06
+// boundary: a customer whose last contact was exactly 3 whole days ago
+// triggers the overdue rule, while one at 2 days does not.
+func TestEnterpriseScanFollowupOverdueAtExactlyThreeDays(t *testing.T) {
+	f := newScanFixture(t, true)
+	at := func(y, m, d, h int) *time.Time {
+		v := time.Date(y, time.Month(m), d, h, 0, 0, 0, time.UTC)
+		return &v
+	}
+	// now is 2026-10-19 09:00 CST (01:00 UTC): 2026-10-16 00:00 UTC is
+	// exactly 3 whole days before, 2026-10-17 00:00 UTC is 2 days.
+	extra := []*types.Customer{
+		{ID: "c9", TenantID: 7, Name: "客户壬", OwnerID: "s1", Stage: types.CustomerStageFollowingUp, LastFollowedAt: at(2026, 10, 16, 0)},
+		{ID: "c10", TenantID: 7, Name: "客户癸", OwnerID: "s1", Stage: types.CustomerStageFollowingUp, LastFollowedAt: at(2026, 10, 17, 0)},
+	}
+	for _, c := range extra {
+		c.CreatedAt = time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC)
+		require.NoError(t, f.db.Create(c).Error)
+	}
+
+	res, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	// Base fixture: 14 events / 25 notices. The exactly-3-day customer
+	// adds one overdue event (owner s1 + boss = 2 notices); the 2-day
+	// customer adds nothing.
+	require.EqualValues(t, 15, res.EventsFound)
+	require.EqualValues(t, 27, res.NoticesWritten)
+
+	var all []types.Notification
+	require.NoError(t, f.db.Find(&all).Error)
+	found3, found2 := false, false
+	for _, n := range all {
+		if strings.Contains(n.Body, "客户壬") {
+			found3 = true
+			require.Contains(t, n.Body, "3 天未跟进")
+		}
+		if strings.Contains(n.Body, "客户癸") {
+			found2 = true
+		}
+	}
+	require.True(t, found3, "exactly 3 days without follow-up must trigger")
+	require.False(t, found2, "2 days without follow-up must not trigger")
 }
 
 // TestEnterpriseScanJobSkipsQuietHours verifies a run inside 22:00–08:00
