@@ -25,6 +25,13 @@ type FollowUpRepository interface {
 	// id. A missing parent customer is ErrCustomerNotFound.
 	CreateFollowUp(ctx context.Context, f *types.FollowUp) error
 
+	// GetParentCustomerOwnerID returns the owner_id of the parent
+	// customer in this tenant, or ErrCustomerNotFound when the customer
+	// does not exist in this tenant. The service layer uses it to
+	// enforce the parent-customer ownership check (US-09) before
+	// touching any follow-up under that customer.
+	GetParentCustomerOwnerID(ctx context.Context, tenantID uint64, customerID string) (string, error)
+
 	// GetFollowUp returns one follow-up by id, tenant- and
 	// customer-scoped.
 	GetFollowUp(ctx context.Context, tenantID uint64, customerID, id string) (*types.FollowUp, error)

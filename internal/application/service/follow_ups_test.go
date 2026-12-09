@@ -61,6 +61,19 @@ func (f *fakeFollowUpRepo) customer(tenantID uint64, customerID string) *types.C
 	return &cp
 }
 
+// GetParentCustomerOwnerID returns the owner of the registered parent
+// customer, or ErrCustomerNotFound when the customer is not registered
+// in this tenant — mirroring the production repository.
+func (f *fakeFollowUpRepo) GetParentCustomerOwnerID(_ context.Context, tenantID uint64, customerID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, ok := f.customers[f.customerKey(tenantID, customerID)]
+	if !ok {
+		return "", types.ErrCustomerNotFound
+	}
+	return c.OwnerID, nil
+}
+
 func (f *fakeFollowUpRepo) CreateFollowUp(_ context.Context, fu *types.FollowUp) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -161,7 +174,7 @@ var _ interfaces.FollowUpRepository = (*fakeFollowUpRepo)(nil)
 func followUpTestSetup() (*fakeFollowUpRepo, *types.Customer) {
 	repo := newFakeFollowUpRepo()
 	cust := &types.Customer{
-		ID: "cust-1", TenantID: 10000, Name: "A",
+		ID: "cust-1", TenantID: 10000, Name: "A", OwnerID: "seller-a",
 		Stage: types.CustomerStageLead, ValueLevel: types.CustomerValueMedium,
 		CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(),
 	}
@@ -243,7 +256,7 @@ func TestFollowUpServiceListIsTenantAndCustomerScoped(t *testing.T) {
 	svc := NewFollowUpService(repo, nil)
 	ctxA := customerTestCtx(10000, "seller-a")
 	other := &types.Customer{
-		ID: "cust-2", TenantID: 10000, Name: "B",
+		ID: "cust-2", TenantID: 10000, Name: "B", OwnerID: "seller-a",
 		Stage: types.CustomerStageLead, ValueLevel: types.CustomerValueMedium,
 	}
 	repo.addCustomer(other)
@@ -256,10 +269,84 @@ func TestFollowUpServiceListIsTenantAndCustomerScoped(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int64(1), res.Total)
 	require.Equal(t, "first", res.Items[0].Result)
-	// Another tenant sees nothing under the same customer id.
-	res, err = svc.ListFollowUps(customerTestCtx(10001, "seller-b"), cust.ID, &types.FollowUpListFilter{})
+	// Another tenant sees nothing under the same customer id: the
+	// parent customer does not exist in that tenant, so the list is a
+	// 404, not an empty page that would confirm the id is unused.
+	_, err = svc.ListFollowUps(customerTestCtx(10001, "seller-b"), cust.ID, &types.FollowUpListFilter{})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+}
+
+// TestFollowUpServiceParentOwnershipBlocksOtherSeller is the US-09
+// parent-ownership check: a salesperson who knows another salesperson's
+// customer id must not read, write, update or delete that customer's
+// follow-ups. A foreign parent behaves like a missing row (404, never
+// 403) so its existence is not revealed.
+func TestFollowUpServiceParentOwnershipBlocksOtherSeller(t *testing.T) {
+	repo, cust := followUpTestSetup()
+	svc := NewFollowUpService(repo, nil)
+	ctxA := customerTestCtx(10000, "seller-a")
+	ctxB := customerTestCtx(10000, "seller-b")
+	next := time.Now().UTC().Add(24 * time.Hour)
+	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call", NextFollowAt: &next})
 	require.NoError(t, err)
-	require.Equal(t, int64(0), res.Total)
+
+	// List: seller-b must not see seller-a's follow-ups.
+	_, err = svc.ListFollowUps(ctxB, cust.ID, &types.FollowUpListFilter{})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	// Get: the detail is a 404, not a leak.
+	_, err = svc.GetFollowUp(ctxB, cust.ID, created.ID)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	// Create: seller-b must not write under seller-a's customer.
+	_, err = svc.CreateFollowUp(ctxB, cust.ID, &types.CreateFollowUpRequest{Result: "forged", NextFollowAt: &next})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	// Update: rejected before any mutation, the row is untouched.
+	result := "forged"
+	_, err = svc.UpdateFollowUp(ctxB, cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &result})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	unchanged, err := svc.GetFollowUp(ctxA, cust.ID, created.ID)
+	require.NoError(t, err)
+	require.Equal(t, "call", unchanged.Result, "a rejected update must leave the row untouched")
+	// Delete: rejected, the row survives.
+	require.ErrorIs(t, svc.DeleteFollowUp(ctxB, cust.ID, created.ID), types.ErrCustomerNotFound)
+	_, err = svc.GetFollowUp(ctxA, cust.ID, created.ID)
+	require.NoError(t, err, "a rejected delete must leave the row in place")
+}
+
+// TestFollowUpServiceParentOwnershipAllowsAdminAndOwner: owner/admin
+// read the whole tenant, so they may list, read and write follow-ups
+// under any salesperson's customer.
+func TestFollowUpServiceParentOwnershipAllowsAdminAndOwner(t *testing.T) {
+	repo, cust := followUpTestSetup()
+	svc := NewFollowUpService(repo, nil)
+	ctxA := customerTestCtx(10000, "seller-a")
+	next := time.Now().UTC().Add(24 * time.Hour)
+	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call", NextFollowAt: &next})
+	require.NoError(t, err)
+	for _, role := range []types.TenantRole{types.TenantRoleOwner, types.TenantRoleAdmin} {
+		ctx := customerTestCtxAs(10000, "boss", role)
+		res, err := svc.ListFollowUps(ctx, cust.ID, &types.FollowUpListFilter{})
+		require.NoError(t, err, "role %s must list the tenant's follow-ups", role)
+		require.Equal(t, int64(1), res.Total)
+		got, err := svc.GetFollowUp(ctx, cust.ID, created.ID)
+		require.NoError(t, err, "role %s must read the tenant's follow-up", role)
+		require.Equal(t, "call", got.Result)
+	}
+	// An admin may also write under a salesperson's customer.
+	adminCtx := customerTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	_, err = svc.CreateFollowUp(adminCtx, cust.ID, &types.CreateFollowUpRequest{Result: "boss note", NextFollowAt: &next})
+	require.NoError(t, err)
+}
+
+// TestFollowUpServiceParentOwnershipMissingCustomerIs404: a list under
+// a customer id that does not exist in this tenant is a 404 for a
+// non-admin caller, not an empty page.
+func TestFollowUpServiceParentOwnershipMissingCustomerIs404(t *testing.T) {
+	repo, _ := followUpTestSetup()
+	svc := NewFollowUpService(repo, nil)
+	_, err := svc.ListFollowUps(customerTestCtx(10000, "seller-a"), "cust-missing", &types.FollowUpListFilter{})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	_, err = svc.GetFollowUp(customerTestCtx(10000, "seller-a"), "cust-missing", "fu-x")
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
 }
 
 func TestFollowUpServiceUpdateAndDeleteAreTenantScoped(t *testing.T) {
@@ -274,9 +361,13 @@ func TestFollowUpServiceUpdateAndDeleteAreTenantScoped(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "call again, sent quote", updated.Result)
 	_, err = svc.UpdateFollowUp(customerTestCtx(10001, "seller-b"), cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &result})
-	require.ErrorIs(t, err, types.ErrFollowUpNotFound)
+	// Cross-tenant requests now fail at the parent-customer check
+	// (ErrCustomerNotFound: the parent does not exist in that tenant)
+	// before the follow-up row is even looked at. The HTTP behaviour
+	// is unchanged — the handler maps both to 404.
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
 	err = svc.DeleteFollowUp(customerTestCtx(10001, "seller-b"), cust.ID, created.ID)
-	require.ErrorIs(t, err, types.ErrFollowUpNotFound)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
 	require.NoError(t, svc.DeleteFollowUp(ctxA, cust.ID, created.ID))
 	_, err = svc.GetFollowUp(ctxA, cust.ID, created.ID)
 	require.ErrorIs(t, err, types.ErrFollowUpNotFound)

@@ -95,6 +95,20 @@ func (r *followUpRepository) CreateFollowUp(ctx context.Context, f *types.Follow
 	})
 }
 
+func (r *followUpRepository) GetParentCustomerOwnerID(ctx context.Context, tenantID uint64, customerID string) (string, error) {
+	var c types.Customer
+	err := r.db.WithContext(ctx).
+		Where("tenant_id = ? AND id = ?", tenantID, customerID).
+		Take(&c).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", types.ErrCustomerNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("get parent customer owner: %w", err)
+	}
+	return c.OwnerID, nil
+}
+
 func (r *followUpRepository) GetFollowUp(ctx context.Context, tenantID uint64, customerID, id string) (*types.FollowUp, error) {
 	var f types.FollowUp
 	err := r.db.WithContext(ctx).

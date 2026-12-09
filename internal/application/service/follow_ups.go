@@ -74,9 +74,35 @@ func (s *followUpService) record(
 	}
 }
 
+// checkParentCustomerAccess enforces the parent-customer ownership
+// check (US-09) before any follow-up under that customer is touched:
+// owner/admin read the whole tenant, anyone else must own the parent
+// customer. A missing or foreign-owned parent behaves like a missing
+// row (ErrCustomerNotFound, never 403) so its existence, name, contact
+// and amount are not revealed. The error is ErrCustomerNotFound — not
+// ErrFollowUpNotFound — because the guarded resource is the parent
+// customer; this matches CreateFollowUp's long-standing missing-parent
+// convention, and the handler maps both to 404.
+func (s *followUpService) checkParentCustomerAccess(ctx context.Context, tenantID uint64, userID, customerID string) error {
+	if enterpriseSeesAllTenants(ctx) {
+		return nil
+	}
+	ownerID, err := s.repo.GetParentCustomerOwnerID(ctx, tenantID, customerID)
+	if err != nil {
+		return err
+	}
+	if ownerID != userID {
+		return types.ErrCustomerNotFound
+	}
+	return nil
+}
+
 func (s *followUpService) CreateFollowUp(ctx context.Context, customerID string, req *types.CreateFollowUpRequest) (*types.FollowUp, error) {
 	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkParentCustomerAccess(ctx, tenantID, userID, customerID); err != nil {
 		return nil, err
 	}
 	if req == nil {
@@ -107,8 +133,11 @@ func (s *followUpService) CreateFollowUp(ctx context.Context, customerID string,
 }
 
 func (s *followUpService) ListFollowUps(ctx context.Context, customerID string, filter *types.FollowUpListFilter) (*types.FollowUpListResult, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkParentCustomerAccess(ctx, tenantID, userID, customerID); err != nil {
 		return nil, err
 	}
 	if filter == nil {
@@ -128,16 +157,22 @@ func (s *followUpService) ListFollowUps(ctx context.Context, customerID string, 
 }
 
 func (s *followUpService) GetFollowUp(ctx context.Context, customerID, id string) (*types.FollowUp, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkParentCustomerAccess(ctx, tenantID, userID, customerID); err != nil {
 		return nil, err
 	}
 	return s.repo.GetFollowUp(ctx, tenantID, customerID, id)
 }
 
 func (s *followUpService) UpdateFollowUp(ctx context.Context, customerID, id string, req *types.UpdateFollowUpRequest) (*types.FollowUp, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkParentCustomerAccess(ctx, tenantID, userID, customerID); err != nil {
 		return nil, err
 	}
 	if req == nil {
@@ -178,8 +213,11 @@ func (s *followUpService) UpdateFollowUp(ctx context.Context, customerID, id str
 }
 
 func (s *followUpService) DeleteFollowUp(ctx context.Context, customerID, id string) error {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
+		return err
+	}
+	if err := s.checkParentCustomerAccess(ctx, tenantID, userID, customerID); err != nil {
 		return err
 	}
 	if err := s.repo.DeleteFollowUp(ctx, tenantID, customerID, id); err != nil {

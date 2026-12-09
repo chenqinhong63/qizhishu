@@ -69,6 +69,27 @@ func (e *followUpTestEnv) create(customerID, result string) *types.FollowUp {
 	return f
 }
 
+func TestFollowUpRepositoryParentCustomerOwnerID(t *testing.T) {
+	onFollowUpDBs(t, func(env *followUpTestEnv) {
+		now := time.Now().UTC()
+		cust := &types.Customer{
+			ID: uuid.NewString(), TenantID: env.tenant, Name: "A", OwnerID: "seller-a",
+			Stage: types.CustomerStageLead, ValueLevel: types.CustomerValueMedium,
+			CreatedAt: now, UpdatedAt: now,
+		}
+		require.NoError(t, NewCustomerRepository(env.db).CreateCustomer(env.ctx, cust))
+		ownerID, err := env.repo.GetParentCustomerOwnerID(env.ctx, env.tenant, cust.ID)
+		require.NoError(t, err)
+		require.Equal(t, "seller-a", ownerID)
+		// A customer of another tenant behaves like a missing row.
+		_, err = env.repo.GetParentCustomerOwnerID(env.ctx, env.other, cust.ID)
+		require.ErrorIs(t, err, types.ErrCustomerNotFound)
+		// A customer id that does not exist at all is the same 404.
+		_, err = env.repo.GetParentCustomerOwnerID(env.ctx, env.tenant, uuid.NewString())
+		require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	})
+}
+
 func TestFollowUpRepositoryCreateStampsCustomer(t *testing.T) {
 	onFollowUpDBs(t, func(env *followUpTestEnv) {
 		cust := env.createCustomer(uuid.NewString(), env.tenant)
