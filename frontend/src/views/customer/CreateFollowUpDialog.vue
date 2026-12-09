@@ -83,7 +83,7 @@ import {
 } from '@/api/followUp'
 
 /** Limits enforced by the server (internal/types/follow_ups.go). */
-export const FOLLOW_UP_LIMITS = {
+const FOLLOW_UP_LIMITS = {
   result: 5000,
   note: 2000,
 } as const
