@@ -281,6 +281,52 @@ func TestFollowUpServiceListIsTenantAndCustomerScoped(t *testing.T) {
 // customer id must not read, write, update or delete that customer's
 // follow-ups. A foreign parent behaves like a missing row (404, never
 // 403) so its existence is not revealed.
+// TestFollowUpServiceDeniedAccessIsAudited: a real ownership denial
+// (the parent customer exists but belongs to another salesperson) writes
+// one rbac.access_denied row; a missing parent is a plain 404 and must
+// not pollute the audit log.
+func TestFollowUpServiceDeniedAccessIsAudited(t *testing.T) {
+	repo, cust := followUpTestSetup()
+	audit := &fakeEnterpriseAudit{}
+	svc := NewFollowUpService(repo, audit)
+	ctxA := customerTestCtx(10000, "seller-a")
+	ctxB := customerTestCtx(10000, "seller-b")
+	next := time.Now().UTC().Add(24 * time.Hour)
+	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call", NextFollowAt: &next})
+	require.NoError(t, err)
+	require.Empty(t, deniedEntries(t, audit), "a plain create writes no denial")
+
+	// List under another salesperson's customer: 404 + one denial.
+	_, err = svc.ListFollowUps(ctxB, cust.ID, &types.FollowUpListFilter{})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 1)
+	denied := deniedEntries(t, audit)[0]
+	require.Equal(t, uint64(10000), denied.TenantID)
+	require.Equal(t, "seller-b", denied.ActorUserID)
+	require.Equal(t, types.AuditActionAccessDenied, denied.Action)
+	require.Equal(t, types.AuditOutcomeDenied, denied.Outcome)
+	require.Equal(t, "customer", denied.TargetType)
+	require.Equal(t, cust.ID, denied.TargetID)
+
+	// Get and create under the foreign customer each log one more.
+	_, err = svc.GetFollowUp(ctxB, cust.ID, created.ID)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 2)
+	_, err = svc.CreateFollowUp(ctxB, cust.ID, &types.CreateFollowUpRequest{Result: "forged", NextFollowAt: &next})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 3)
+
+	// A missing parent is a plain 404, not a denial: no new audit row.
+	_, err = svc.ListFollowUps(ctxB, "cust-missing", &types.FollowUpListFilter{})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 3)
+
+	// An admin listing under the same customer is allowed, no denial.
+	_, err = svc.ListFollowUps(customerTestCtxAs(10000, "boss", types.TenantRoleAdmin), cust.ID, &types.FollowUpListFilter{})
+	require.NoError(t, err)
+	require.Len(t, deniedEntries(t, audit), 3)
+}
+
 func TestFollowUpServiceParentOwnershipBlocksOtherSeller(t *testing.T) {
 	repo, cust := followUpTestSetup()
 	svc := NewFollowUpService(repo, nil)

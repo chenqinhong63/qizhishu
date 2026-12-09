@@ -160,7 +160,9 @@ func (s *customerService) GetCustomer(ctx context.Context, id string) (*types.Cu
 	// US-09: a non-admin caller may not open another salesperson's
 	// customer. A foreign row behaves like a missing row (404, never
 	// 403) so its existence, name, contact and amount are not revealed.
+	// The row exists, so the rejection is a real denial and is audited.
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, "customer", id)
 		return nil, types.ErrCustomerNotFound
 	}
 	return c, nil
@@ -185,7 +187,11 @@ func (s *customerService) UpdateCustomer(ctx context.Context, id string, req *ty
 	if err != nil {
 		return nil, err
 	}
+	// The ownership check runs before any mutation: a rejected update
+	// must leave the row untouched (US-09). The row exists, so the
+	// rejection is a real denial and is audited.
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, "customer", id)
 		return nil, types.ErrCustomerNotFound
 	}
 	var changed []string
@@ -227,12 +233,14 @@ func (s *customerService) DeleteCustomer(ctx context.Context, id string) error {
 		return err
 	}
 	// Load first so a missing, foreign-tenant or foreign-owner id is a
-	// 404, not a silent no-op (US-09).
+	// 404, not a silent no-op (US-09). A foreign row that exists is a
+	// real denial and is audited; a missing row is not.
 	c, err := s.repo.GetCustomer(ctx, tenantID, id)
 	if err != nil {
 		return err
 	}
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, "customer", id)
 		return types.ErrCustomerNotFound
 	}
 	if err := s.repo.DeleteCustomer(ctx, tenantID, id); err != nil {

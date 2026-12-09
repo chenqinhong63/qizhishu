@@ -171,7 +171,9 @@ func (s *contractService) GetContract(ctx context.Context, id string) (*types.Co
 	// US-09: a non-admin caller may not open another salesperson's
 	// contract. A foreign row behaves like a missing row (404, never
 	// 403) so its existence, counterparty and amount are not revealed.
+	// The row exists, so the rejection is a real denial and is audited.
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, types.AuditScopeTypeContract, strings.TrimSpace(id))
 		return nil, types.ErrContractNotFound
 	}
 	c.FillDerived(s.now())
@@ -191,8 +193,10 @@ func (s *contractService) UpdateContract(ctx context.Context, id string, req *ty
 		return nil, err
 	}
 	// The ownership check runs before any mutation: a rejected update
-	// must leave the row untouched (US-09).
+	// must leave the row untouched (US-09). The row exists, so the
+	// rejection is a real denial and is audited.
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, types.AuditScopeTypeContract, strings.TrimSpace(id))
 		return nil, types.ErrContractNotFound
 	}
 	// Only non-nil fields are written; the loaded row supplies the rest,
@@ -246,7 +250,9 @@ func (s *contractService) DeleteContract(ctx context.Context, id string) error {
 		return err
 	}
 	// US-09: a non-admin caller may not delete another salesperson's row.
+	// The row exists, so the rejection is a real denial and is audited.
 	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		recordDeniedAccess(ctx, s.audit, types.AuditScopeTypeContract, strings.TrimSpace(id))
 		return types.ErrContractNotFound
 	}
 	if err := s.repo.DeleteContract(ctx, tenantID, strings.TrimSpace(id)); err != nil {

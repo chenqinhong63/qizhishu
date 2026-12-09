@@ -89,9 +89,15 @@ func (s *followUpService) checkParentCustomerAccess(ctx context.Context, tenantI
 	}
 	ownerID, err := s.repo.GetParentCustomerOwnerID(ctx, tenantID, customerID)
 	if err != nil {
+		// The parent does not exist in this tenant: a plain 404, not
+		// a denial, so nothing is audited.
 		return err
 	}
 	if ownerID != userID {
+		// The parent exists but belongs to another salesperson: a real
+		// denial, audited (US-09). The guarded resource is the parent
+		// customer, so that is the audit target.
+		recordDeniedAccess(ctx, s.audit, "customer", customerID)
 		return types.ErrCustomerNotFound
 	}
 	return nil

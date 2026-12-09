@@ -59,6 +59,20 @@ func enterpriseSeesAllTenants(ctx context.Context) bool {
 	return role == types.TenantRoleOwner || role == types.TenantRoleAdmin
 }
 
+// recordDeniedAccess logs a service-layer ownership denial into the
+// existing audit_logs table (action rbac.access_denied, outcome denied).
+// The service layer has no HTTP request to describe, so RequestPath and
+// RequestMethod stay empty — the row still carries tenant, actor, role,
+// action, target and outcome, which is what US-09 asks for. Best-effort:
+// a failing write is ignored, audit must never break the business call.
+//
+// Call it only where the row is known to exist and the caller is not
+// its owner (a true denial). A missing row is a plain 404 and must not
+// be logged, or mistyped ids would pollute the audit log.
+func recordDeniedAccess(ctx context.Context, audit interfaces.AuditLogService, targetType, targetID string) {
+	_ = logEnterpriseDenied(ctx, audit, targetType, targetID, "", "")
+}
+
 // logEnterpriseDenied records a service-layer access denial into the
 // existing audit_logs table (types.AuditLog, action rbac.access_denied).
 // Best-effort and nil-tolerant, like tenantMemberService.emitAudit: a nil

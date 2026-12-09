@@ -222,6 +222,70 @@ func TestContractServiceUpdateAndDeleteAreOwnerScoped(t *testing.T) {
 	}
 }
 
+func TestContractServiceDeniedAccessIsAudited(t *testing.T) {
+	repo := newFakeContractRepo()
+	audit := &fakeEnterpriseAudit{}
+	svc := NewContractService(repo, audit)
+	ctxA := contractTestCtx()
+	created, err := svc.CreateContract(ctxA, &types.CreateContractRequest{
+		Name: "NDA", Counterparty: "Acme", EndDate: contractEndDate(t, "2027-01-01"),
+	})
+	if err != nil {
+		t.Fatalf("CreateContract: %v", err)
+	}
+	if len(deniedEntries(t, audit)) != 0 {
+		t.Errorf("a plain create wrote %d denials, want 0", len(deniedEntries(t, audit)))
+	}
+	other := contractTestCtxAs(10000, "user-2", types.TenantRoleContributor)
+	// Another salesperson opening the row: 404, plus one denied entry.
+	if _, err := svc.GetContract(other, created.ID); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("GetContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	denied := deniedEntries(t, audit)
+	if len(denied) != 1 {
+		t.Fatalf("denied entries = %d, want 1", len(denied))
+	}
+	if denied[0].TenantID != 10000 || denied[0].ActorUserID != "user-2" ||
+		denied[0].Action != types.AuditActionAccessDenied ||
+		denied[0].Outcome != types.AuditOutcomeDenied ||
+		denied[0].TargetType != "contract" || denied[0].TargetID != created.ID {
+		t.Errorf("denied entry = %+v, want a full rbac.access_denied row for the contract", denied[0])
+	}
+	// A rejected update and a rejected delete each log one more denial.
+	status := types.ContractStatusTerminated
+	if _, err := svc.UpdateContract(other, created.ID, &types.UpdateContractRequest{Status: &status}); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("UpdateContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	if err := svc.DeleteContract(other, created.ID); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("DeleteContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	if len(deniedEntries(t, audit)) != 3 {
+		t.Errorf("denied entries = %d, want 3 after the three rejections", len(deniedEntries(t, audit)))
+	}
+	// A missing row is a plain 404, not a denial: no new audit row.
+	if _, err := svc.GetContract(other, "no-such-id"); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("GetContract of a missing row = %v, want ErrContractNotFound", err)
+	}
+	if len(deniedEntries(t, audit)) != 3 {
+		t.Errorf("denied entries = %d, want 3 (a missing row must not log a denial)", len(deniedEntries(t, audit)))
+	}
+	// An admin opening the row is allowed and writes no denial.
+	adminCtx := contractTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	if _, err := svc.GetContract(adminCtx, created.ID); err != nil {
+		t.Errorf("GetContract as admin = %v, want no error", err)
+	}
+	if len(deniedEntries(t, audit)) != 3 {
+		t.Errorf("denied entries = %d, want 3 (an allowed admin read must not log)", len(deniedEntries(t, audit)))
+	}
+	// Listing is a forced filter, never a denial.
+	if _, err := svc.ListContracts(other, &types.ContractListFilter{}); err != nil {
+		t.Errorf("ListContracts = %v, want no error", err)
+	}
+	if len(deniedEntries(t, audit)) != 3 {
+		t.Errorf("denied entries = %d, want 3 (listing must not log a denial)", len(deniedEntries(t, audit)))
+	}
+}
+
 func TestContractServiceCreateValidation(t *testing.T) {
 	repo := newFakeContractRepo()
 	audit := &fakeAuditService{}

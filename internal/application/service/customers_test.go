@@ -234,6 +234,54 @@ func TestCustomerServiceUpdateAndDeleteAreOwnerScoped(t *testing.T) {
 	require.NoError(t, svc.DeleteCustomer(adminCtx, created.ID))
 }
 
+func TestCustomerServiceDeniedAccessIsAudited(t *testing.T) {
+	repo := newFakeCustomerRepo()
+	audit := &fakeEnterpriseAudit{}
+	svc := NewCustomerService(repo, audit)
+	ctxA := customerTestCtx(10000, "seller-a")
+	ctxB := customerTestCtx(10000, "seller-b")
+	created, err := svc.CreateCustomer(ctxA, &types.CreateCustomerRequest{Name: "A"})
+	require.NoError(t, err)
+	require.Empty(t, deniedEntries(t, audit), "a plain create writes no denial")
+
+	// Another salesperson opening the row: 404, plus one denied entry.
+	_, err = svc.GetCustomer(ctxB, created.ID)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	denied := deniedEntries(t, audit)
+	require.Len(t, denied, 1)
+	require.Equal(t, uint64(10000), denied[0].TenantID)
+	require.Equal(t, "seller-b", denied[0].ActorUserID)
+	require.Equal(t, "contributor", denied[0].ActorRole)
+	require.Equal(t, types.AuditActionAccessDenied, denied[0].Action)
+	require.Equal(t, types.AuditOutcomeDenied, denied[0].Outcome)
+	require.Equal(t, "customer", denied[0].TargetType)
+	require.Equal(t, created.ID, denied[0].TargetID)
+
+	// A rejected update and a rejected delete each log one more denial,
+	// and the row is untouched.
+	stage := types.CustomerStageQuoted
+	_, err = svc.UpdateCustomer(ctxB, created.ID, &types.UpdateCustomerRequest{Stage: &stage})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 2)
+	require.ErrorIs(t, svc.DeleteCustomer(ctxB, created.ID), types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 3)
+
+	// A missing row is a plain 404, not a denial: no new audit row.
+	_, err = svc.GetCustomer(ctxB, "no-such-id")
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	require.Len(t, deniedEntries(t, audit), 3)
+
+	// An admin opening the row is allowed and writes no denial.
+	_, err = svc.GetCustomer(customerTestCtxAs(10000, "boss", types.TenantRoleAdmin), created.ID)
+	require.NoError(t, err)
+	require.Len(t, deniedEntries(t, audit), 3)
+
+	// Listing is a forced filter, never a denial.
+	_, err = svc.ListCustomers(ctxB, &types.CustomerListFilter{})
+	require.NoError(t, err)
+	require.Len(t, deniedEntries(t, audit), 3)
+}
+
 func TestCustomerServiceCreateDefaultsStageValueAndOwner(t *testing.T) {
 	repo := newFakeCustomerRepo()
 	svc := NewCustomerService(repo, nil)

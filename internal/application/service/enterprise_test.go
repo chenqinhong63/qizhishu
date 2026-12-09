@@ -41,6 +41,20 @@ func (f *fakeEnterpriseAudit) Purge(_ context.Context, _ int) (int64, error) {
 	return 0, nil
 }
 
+// deniedEntries returns the rbac.access_denied entries captured by the
+// fake audit, ignoring the success rows the service writes for creates
+// and updates.
+func deniedEntries(t *testing.T, audit *fakeEnterpriseAudit) []*types.AuditLog {
+	t.Helper()
+	var out []*types.AuditLog
+	for _, e := range audit.entries {
+		if e.Action == types.AuditActionAccessDenied {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
 func enterpriseCtx(tenantID uint64, user string, role types.TenantRole) context.Context {
 	return types.WithCaller(context.Background(), types.Caller{
 		TenantID: tenantID,
