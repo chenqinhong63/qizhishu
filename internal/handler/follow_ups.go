@@ -14,7 +14,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 )
 
-// FollowUpHandler serves /api/v1/customers/:customerId/follow-ups. It is
+// FollowUpHandler serves /api/v1/customers/:id/follow-ups. It is
 // a thin HTTP layer: validation, the tenant check and every audit write
 // live in interfaces.FollowUpService.
 //
@@ -32,14 +32,14 @@ func NewFollowUpHandler(service interfaces.FollowUpService) *FollowUpHandler {
 	return &FollowUpHandler{service: service}
 }
 
-// FollowUpCreatorLookup resolves the :id of the request to the
+// FollowUpCreatorLookup resolves the :followUpId of the request to the
 // follow-up's author for middleware.RequireOwnershipOrRole. A follow-up
 // that does not exist (or belongs to another tenant, or sits under
 // another customer: the service lookup is tenant- and customer-scoped)
 // maps to middleware.ErrResourceNotFound so the handler answers the 404
 // itself.
 func (h *FollowUpHandler) FollowUpCreatorLookup(c *gin.Context) (string, error) {
-	fu, err := h.service.GetFollowUp(c.Request.Context(), c.Param("customerId"), c.Param("id"))
+	fu, err := h.service.GetFollowUp(c.Request.Context(), c.Param("id"), c.Param("followUpId"))
 	if err != nil {
 		if errors.Is(err, types.ErrFollowUpNotFound) {
 			return "", middleware.ErrResourceNotFound
@@ -104,13 +104,13 @@ func followUpOK(c *gin.Context, status int, data any) {
 	c.JSON(status, gin.H{"success": true, "data": data})
 }
 
-// CreateFollowUp POST /api/v1/customers/:customerId/follow-ups
+// CreateFollowUp POST /api/v1/customers/:id/follow-ups
 func (h *FollowUpHandler) CreateFollowUp(c *gin.Context) {
 	var req types.CreateFollowUpRequest
 	if !bindFollowUpJSON(c, &req) {
 		return
 	}
-	fu, err := h.service.CreateFollowUp(c.Request.Context(), c.Param("customerId"), &req)
+	fu, err := h.service.CreateFollowUp(c.Request.Context(), c.Param("id"), &req)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -118,14 +118,14 @@ func (h *FollowUpHandler) CreateFollowUp(c *gin.Context) {
 	followUpOK(c, http.StatusCreated, fu)
 }
 
-// ListFollowUps GET /api/v1/customers/:customerId/follow-ups
+// ListFollowUps GET /api/v1/customers/:id/follow-ups
 func (h *FollowUpHandler) ListFollowUps(c *gin.Context) {
 	var filter types.FollowUpListFilter
 	if err := c.ShouldBindQuery(&filter); err != nil {
 		_ = c.Error(apperrors.NewBadRequestError("invalid query: " + err.Error()))
 		return
 	}
-	res, err := h.service.ListFollowUps(c.Request.Context(), c.Param("customerId"), &filter)
+	res, err := h.service.ListFollowUps(c.Request.Context(), c.Param("id"), &filter)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -143,9 +143,9 @@ func (h *FollowUpHandler) ListFollowUps(c *gin.Context) {
 	})
 }
 
-// GetFollowUp GET /api/v1/customers/:customerId/follow-ups/:id
+// GetFollowUp GET /api/v1/customers/:id/follow-ups/:followUpId
 func (h *FollowUpHandler) GetFollowUp(c *gin.Context) {
-	fu, err := h.service.GetFollowUp(c.Request.Context(), c.Param("customerId"), c.Param("id"))
+	fu, err := h.service.GetFollowUp(c.Request.Context(), c.Param("id"), c.Param("followUpId"))
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -153,13 +153,13 @@ func (h *FollowUpHandler) GetFollowUp(c *gin.Context) {
 	followUpOK(c, http.StatusOK, fu)
 }
 
-// UpdateFollowUp PUT /api/v1/customers/:customerId/follow-ups/:id
+// UpdateFollowUp PUT /api/v1/customers/:id/follow-ups/:followUpId
 func (h *FollowUpHandler) UpdateFollowUp(c *gin.Context) {
 	var req types.UpdateFollowUpRequest
 	if !bindFollowUpJSON(c, &req) {
 		return
 	}
-	fu, err := h.service.UpdateFollowUp(c.Request.Context(), c.Param("customerId"), c.Param("id"), &req)
+	fu, err := h.service.UpdateFollowUp(c.Request.Context(), c.Param("id"), c.Param("followUpId"), &req)
 	if err != nil {
 		h.fail(c, err)
 		return
@@ -167,9 +167,9 @@ func (h *FollowUpHandler) UpdateFollowUp(c *gin.Context) {
 	followUpOK(c, http.StatusOK, fu)
 }
 
-// DeleteFollowUp DELETE /api/v1/customers/:customerId/follow-ups/:id
+// DeleteFollowUp DELETE /api/v1/customers/:id/follow-ups/:followUpId
 func (h *FollowUpHandler) DeleteFollowUp(c *gin.Context) {
-	if err := h.service.DeleteFollowUp(c.Request.Context(), c.Param("customerId"), c.Param("id")); err != nil {
+	if err := h.service.DeleteFollowUp(c.Request.Context(), c.Param("id"), c.Param("followUpId")); err != nil {
 		h.fail(c, err)
 		return
 	}

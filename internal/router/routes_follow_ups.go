@@ -27,12 +27,12 @@ func RegisterFollowUpRoutes(r *gin.RouterGroup, h *handler.FollowUpHandler, g *r
 		return
 	}
 	owned := g.OwnedFollowUpOrAdmin(h.FollowUpCreatorLookup)
-	followUps := r.Group("/customers/:customerId/follow-ups")
+	followUps := r.Group("/customers/:id/follow-ups")
 	{
 		followUps.POST("", g.Contributor(), h.CreateFollowUp)
 		followUps.GET("", g.Viewer(), h.ListFollowUps)
-		followUps.GET("/:id", g.Viewer(), h.GetFollowUp)
-		followUps.PUT("/:id", owned, h.UpdateFollowUp)
-		followUps.DELETE("/:id", owned, h.DeleteFollowUp)
+		followUps.GET("/:followUpId", g.Viewer(), h.GetFollowUp)
+		followUps.PUT("/:followUpId", owned, h.UpdateFollowUp)
+		followUps.DELETE("/:followUpId", owned, h.DeleteFollowUp)
 	}
 }
