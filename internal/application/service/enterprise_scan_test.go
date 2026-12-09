@@ -309,6 +309,109 @@ func TestEnterpriseScanFollowupOverdueAtExactlyThreeDays(t *testing.T) {
 	require.False(t, found2, "2 days without follow-up must not trigger")
 }
 
+// TestEnterpriseScanJobDefersContractRemindersAt0800 verifies US-04:
+// contract T-30/T-7/T-1 reminders must arrive at 08:30, not at the 08:00
+// hourly run. At 08:00 the scan still writes follow-up and onboarding
+// notices, but no contract notice; the contract events are held back
+// for the 08:30 run.
+func TestEnterpriseScanJobDefersContractRemindersAt0800(t *testing.T) {
+	f := newScanFixture(t, true)
+	eight := time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC) // 08:00 CST
+	f.job.now = func() time.Time { return eight }
+	f.writer.now = func() time.Time { return eight }
+
+	res, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	require.False(t, res.SkippedQuietHours, "08:00 is not quiet hours")
+	// The same 14 events match, but the 4 contract events are deferred:
+	// 5 overdue + 1 due-today + 1 escalation + 3 onboarding = 10.
+	require.EqualValues(t, 10, res.EventsFound)
+	// 25 - 7 contract notices (boss 3, s1 2, s2 1, boss8 1) = 18.
+	require.EqualValues(t, 18, res.NoticesWritten)
+	require.EqualValues(t, 18, scanNoticeCount(t, f))
+
+	var all []types.Notification
+	require.NoError(t, f.db.Find(&all).Error)
+	for _, n := range all {
+		require.NotEqual(t, EnterpriseNoticeContractExpiry, n.Kind, "no contract notice at 08:00")
+	}
+	// Follow-up and onboarding notices still go out at 08:00: boss gets
+	// 4 overdue + 1 due-today + 1 escalation + 3 onboarding = 9.
+	boss := scanNotices(t, f, "boss")
+	require.Len(t, boss, 9)
+	found := false
+	for _, n := range boss {
+		if strings.Contains(n.Body, "客户甲") {
+			found = true
+		}
+	}
+	require.True(t, found, "follow-up notices must still be written at 08:00")
+}
+
+// TestEnterpriseScanJobWritesContractRemindersAt0830 verifies the other
+// side of US-04: at 08:30 the deferred contract reminders go out.
+func TestEnterpriseScanJobWritesContractRemindersAt0830(t *testing.T) {
+	f := newScanFixture(t, true)
+	halfPastEight := time.Date(2026, 10, 19, 0, 30, 0, 0, time.UTC) // 08:30 CST
+	f.job.now = func() time.Time { return halfPastEight }
+	f.writer.now = func() time.Time { return halfPastEight }
+
+	res, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	require.False(t, res.SkippedQuietHours)
+	require.EqualValues(t, 14, res.EventsFound)
+	require.EqualValues(t, 25, res.NoticesWritten)
+
+	contractNotices := 0
+	var all []types.Notification
+	require.NoError(t, f.db.Find(&all).Error)
+	for _, n := range all {
+		if n.Kind == EnterpriseNoticeContractExpiry {
+			contractNotices++
+		}
+	}
+	require.Equal(t, 7, contractNotices, "all 7 contract notices must be written at 08:30")
+}
+
+// TestEnterpriseScanJobWritesDeferredContractsAt0900When0830Missed
+// verifies deferral is not loss: if the 08:30 run is missed, the 09:00
+// run still writes the held-back contract reminders (the T-day stage
+// still matches), while follow-up and onboarding notices are not
+// duplicated thanks to the writer's 24h dedup.
+func TestEnterpriseScanJobWritesDeferredContractsAt0900When0830Missed(t *testing.T) {
+	f := newScanFixture(t, true)
+	eight := time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC) // 08:00 CST
+	f.job.now = func() time.Time { return eight }
+	f.writer.now = func() time.Time { return eight }
+
+	res, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	require.EqualValues(t, 18, res.NoticesWritten)
+	require.EqualValues(t, 18, scanNoticeCount(t, f))
+
+	// The 08:30 run is missed; the next run is 09:00 (the fixture's
+	// default now, 01:00 UTC).
+	nine := time.Date(2026, 10, 19, 1, 0, 0, 0, time.UTC) // 09:00 CST
+	f.job.now = func() time.Time { return nine }
+	f.writer.now = func() time.Time { return nine }
+
+	res2, err := f.job.Run(f.ctx)
+	require.NoError(t, err)
+	require.EqualValues(t, 14, res2.EventsFound, "all events are found again at 09:00")
+	require.EqualValues(t, 7, res2.NoticesWritten, "only the 7 deferred contract notices are new")
+	require.EqualValues(t, 25, scanNoticeCount(t, f))
+
+	contractNotices := 0
+	var all []types.Notification
+	require.NoError(t, f.db.Find(&all).Error)
+	for _, n := range all {
+		if n.Kind == EnterpriseNoticeContractExpiry {
+			contractNotices++
+		}
+	}
+	require.Equal(t, 7, contractNotices)
+}
+
 // TestEnterpriseScanJobSkipsQuietHours verifies a run inside 22:00–08:00
 // Asia/Shanghai scans nothing and writes nothing.
 func TestEnterpriseScanJobSkipsQuietHours(t *testing.T) {

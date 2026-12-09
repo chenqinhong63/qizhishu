@@ -4,6 +4,9 @@
 // （走 C1 的 EnterpriseNoticeWriter，自动享受 24h 去重与 22:00–08:00
 // 静默）。数字与日期只从数据库取；不发 IM、不发邮件。
 //
+// 例外（US-04）：合同到期提醒在 08:00 那次扫描暂缓，留到 08:30 写；
+// 08:30 漏跑时 09:00 及以后的扫描仍会写出（暂缓不是丢弃）。
+//
 // 三类事件（详细计划 §4 的默认口径；边界定义与 C2 简报一致，
 // "3 天未跟进" = 上次跟进满 3 整天，won/lost 的客户不进扫描）：
 //   - 跟进：客户 3 天未跟进（上次跟进满 3 天，或从未跟进时按建档日
@@ -208,6 +211,11 @@ func enterpriseScanActiveMembers(members []*types.TenantMember) map[string]bool 
 }
 
 // scanTenant scans one tenant's three tables and writes every due event.
+// Contract expiry events are held back at the 08:00 run: US-04 requires
+// them to arrive at 08:30, and the 08:00 hourly scan would otherwise
+// write them first (the writer's 24h dedup would then block the 08:30
+// run). A later run the same day still writes them, so a missed 08:30
+// run only delays, never drops, the reminders.
 func (j *EnterpriseScanJob) scanTenant(
 	ctx context.Context, tenantID uint64, admins []string, active map[string]bool,
 	today types.DateOnly, now time.Time, res *EnterpriseScanRunResult,
@@ -216,8 +224,10 @@ func (j *EnterpriseScanJob) scanTenant(
 	for _, ev := range j.followupEvents(ctx, tenantID, today, now, &errs) {
 		j.notify(ctx, tenantID, admins, active, ev, res, &errs)
 	}
-	for _, ev := range j.contractEvents(ctx, tenantID, now, &errs) {
-		j.notify(ctx, tenantID, admins, active, ev, res, &errs)
+	if !enterpriseScanDeferContracts(now) {
+		for _, ev := range j.contractEvents(ctx, tenantID, now, &errs) {
+			j.notify(ctx, tenantID, admins, active, ev, res, &errs)
+		}
 	}
 	for _, ev := range j.onboardingEvents(ctx, tenantID, today, now, &errs) {
 		j.notify(ctx, tenantID, admins, active, ev, res, &errs)
@@ -226,6 +236,15 @@ func (j *EnterpriseScanJob) scanTenant(
 		return errors.Join(errs...)
 	}
 	return nil
+}
+
+// enterpriseScanDeferContracts reports whether the contract-expiry scan
+// should be skipped for this run: at the 08:00 run the contract events
+// are held back so they arrive at 08:30 (US-04). The hourly cron fires
+// on the hour, so only the 08:00 run matches (hour 8, minute 0); the
+// 08:30 run and every later run write them normally.
+func enterpriseScanDeferContracts(now time.Time) bool {
+	return now.Hour() == 8 && now.Minute() == 0
 }
 
 // notify fans one event out to its recipients: the row owner (unless
