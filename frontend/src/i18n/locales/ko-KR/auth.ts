@@ -732,6 +732,7 @@ export default {
     subtitle: 'RAG Q&A, ReAct 에이전트, Wiki 지식베이스 — 대규모 언어 모델 기반 엔터프라이즈 지식 프레임워크',
     registerSubtitle: '계정을 만들고 企知枢를 시작하세요',
     emailPlaceholder: '이메일 주소 입력',
+    qqEmailOnly: 'QQ 메일로만 가입할 수 있습니다',
     passwordPlaceholder: '비밀번호 입력',
     confirmPasswordPlaceholder: '비밀번호 다시 입력',
     usernamePlaceholder: '사용자명 입력',

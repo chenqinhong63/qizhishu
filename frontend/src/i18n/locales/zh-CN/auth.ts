@@ -732,6 +732,7 @@ export default {
     subtitle: '用公司资料回答问题，帮团队把知识用起来',
     registerSubtitle: '创建账户并开始使用企知枢',
     emailPlaceholder: '输入邮箱地址',
+    qqEmailOnly: '仅支持 QQ 邮箱注册',
     passwordPlaceholder: '输入密码',
     confirmPasswordPlaceholder: '再次输入密码',
     usernamePlaceholder: '输入用户名',

@@ -262,6 +262,7 @@
               <t-form-item :label="$t('auth.email')" name="email">
                 <t-input v-model="registerData.email" :placeholder="$t('auth.emailPlaceholder')" type="text"
                   autocomplete="email" size="large" :disabled="loading" />
+                <p class="form-hint">{{ $t('auth.qqEmailOnly') }}</p>
               </t-form-item>
 
               <!-- Invitation registration (share link) does not need a

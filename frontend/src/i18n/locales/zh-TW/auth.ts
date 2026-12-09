@@ -732,6 +732,7 @@ export default {
     subtitle: 'RAG 問答、ReAct 智慧代理與 Wiki 知識庫，大型語言模型驅動的企業級知識框架',
     registerSubtitle: '建立帳戶並開始使用企知枢',
     emailPlaceholder: '輸入電子信箱地址',
+    qqEmailOnly: '僅支援 QQ 郵箱註冊',
     passwordPlaceholder: '輸入密碼',
     confirmPasswordPlaceholder: '再次輸入密碼',
     usernamePlaceholder: '輸入使用者名',

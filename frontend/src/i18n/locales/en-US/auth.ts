@@ -71,6 +71,7 @@ export default {
     subtitle: 'RAG Q&A, ReAct Agent and Wiki — an LLM-powered enterprise knowledge framework',
     registerSubtitle: 'Create your account and start using 企知枢',
     emailPlaceholder: 'Enter email address',
+    qqEmailOnly: 'Only QQ Mail is supported for registration',
     passwordPlaceholder: 'Enter password',
     confirmPasswordPlaceholder: 'Enter password again',
     usernamePlaceholder: 'Enter username',

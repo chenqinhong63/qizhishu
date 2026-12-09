@@ -71,6 +71,7 @@ export default {
     subtitle: 'RAG質問応答、ReActエージェント、Wiki。LLMが支える企業向けナレッジフレームワーク',
     registerSubtitle: 'アカウントを作成して企知枢を使い始めましょう',
     emailPlaceholder: 'メールアドレスを入力',
+    qqEmailOnly: 'QQメールでの登録のみ対応しています',
     passwordPlaceholder: 'パスワードを入力',
     confirmPasswordPlaceholder: 'パスワードを再入力',
     usernamePlaceholder: 'ユーザ名を入力',

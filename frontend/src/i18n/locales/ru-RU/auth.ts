@@ -732,6 +732,7 @@ export default {
     subtitle: 'RAG, ReAct-агент и Wiki — корпоративный фреймворк знаний на основе больших моделей',
     registerSubtitle: 'Создайте аккаунт и начните работу с 企知枢',
     emailPlaceholder: 'Введите адрес электронной почты',
+    qqEmailOnly: 'Для регистрации поддерживается только QQ Mail',
     passwordPlaceholder: 'Введите пароль',
     confirmPasswordPlaceholder: 'Введите пароль ещё раз',
     usernamePlaceholder: 'Введите имя пользователя',
