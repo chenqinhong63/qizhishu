@@ -234,6 +234,12 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
+	// Registration is restricted to QQ Mail.
+	if !service.IsQQEmail(req.Email) {
+		_ = c.Error(errors.NewValidationError("仅支持 QQ 邮箱注册"))
+		return
+	}
+
 	// Verify the email code first, when the verification service is
 	// wired (production). A nil service (legacy test fixtures / Lite
 	// mode without Redis) skips verification. The code is one-time
@@ -338,6 +344,8 @@ func (h *AuthHandler) SendVerificationCode(c *gin.Context) {
 		_ = c.Error(errors.NewTooManyRequestsError("今日发送次数已达上限，请明天再试"))
 	case stderrors.Is(err, service.ErrMailNotConfigured):
 		_ = c.Error(errors.NewServiceUnavailableError("邮件服务未配置，请联系管理员"))
+	case stderrors.Is(err, service.ErrNonQQEmail):
+		_ = c.Error(errors.NewValidationError("仅支持 QQ 邮箱注册"))
 	case stderrors.Is(err, service.ErrInvalidEmail):
 		_ = c.Error(errors.NewValidationError("Invalid email address"))
 	default:

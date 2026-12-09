@@ -68,7 +68,7 @@ func readStoredCode(t *testing.T, mr *miniredis.Miniredis, email string) string 
 func TestEmailVerification_SendAndVerifyOnce(t *testing.T) {
 	svc, mr, sent := newTestEmailVerificationService(t)
 	ctx := context.Background()
-	email := "alice@example.com"
+	email := "alice@qq.com"
 
 	if err := svc.SendCode(ctx, email, "1.2.3.4"); err != nil {
 		t.Fatalf("SendCode: %v", err)
@@ -94,7 +94,7 @@ func TestEmailVerification_SendAndVerifyOnce(t *testing.T) {
 func TestEmailVerification_Cooldown(t *testing.T) {
 	svc, _, _ := newTestEmailVerificationService(t)
 	ctx := context.Background()
-	email := "bob@example.com"
+	email := "bob@qq.com"
 
 	if err := svc.SendCode(ctx, email, "1.2.3.4"); err != nil {
 		t.Fatalf("first SendCode: %v", err)
@@ -107,7 +107,7 @@ func TestEmailVerification_Cooldown(t *testing.T) {
 func TestEmailVerification_ExpiresAfterTenMinutes(t *testing.T) {
 	svc, mr, _ := newTestEmailVerificationService(t)
 	ctx := context.Background()
-	email := "carol@example.com"
+	email := "carol@qq.com"
 
 	if err := svc.SendCode(ctx, email, "1.2.3.4"); err != nil {
 		t.Fatalf("SendCode: %v", err)
@@ -122,7 +122,7 @@ func TestEmailVerification_ExpiresAfterTenMinutes(t *testing.T) {
 func TestEmailVerification_DailyLimitPerEmail(t *testing.T) {
 	svc, mr, _ := newTestEmailVerificationService(t)
 	ctx := context.Background()
-	email := "dave@example.com"
+	email := "dave@qq.com"
 
 	for i := 0; i < verificationCodeDailyLimitPerEmail; i++ {
 		if err := svc.SendCode(ctx, email, "1.2.3.4"); err != nil {
@@ -143,16 +143,16 @@ func TestEmailVerification_DailyLimitPerIP(t *testing.T) {
 	// 30 different emails from the same IP: no per-email cooldown
 	// conflict, but the per-IP daily cap is hit at 30.
 	for i := 0; i < verificationCodeDailyLimitPerIP; i++ {
-		email := fmt.Sprintf("user%d@example.com", i)
+		email := fmt.Sprintf("user%d@qq.com", i)
 		if err := svc.SendCode(ctx, email, "9.9.9.9"); err != nil {
 			t.Fatalf("SendCode #%d: %v", i+1, err)
 		}
 	}
-	if err := svc.SendCode(ctx, "extra@example.com", "9.9.9.9"); !errors.Is(err, ErrCodeDailyLimit) {
+	if err := svc.SendCode(ctx, "extra@qq.com", "9.9.9.9"); !errors.Is(err, ErrCodeDailyLimit) {
 		t.Fatalf("31st send from same IP: want ErrCodeDailyLimit, got %v", err)
 	}
 	// A different IP is unaffected.
-	if err := svc.SendCode(ctx, "other@example.com", "8.8.8.8"); err != nil {
+	if err := svc.SendCode(ctx, "other@qq.com", "8.8.8.8"); err != nil {
 		t.Fatalf("send from another IP must succeed: %v", err)
 	}
 }
@@ -160,7 +160,7 @@ func TestEmailVerification_DailyLimitPerIP(t *testing.T) {
 func TestEmailVerification_AlreadyRegisteredSkipsSending(t *testing.T) {
 	svc, mr, sent := newTestEmailVerificationService(t)
 	ctx := context.Background()
-	email := "registered@example.com"
+	email := "registered@qq.com"
 
 	// Mark the email as already registered in the stub.
 	svc.userService = &stubEmailUserService{byEmail: map[string]*types.User{
@@ -196,7 +196,31 @@ func TestEmailVerification_NotConfiguredAndBadEmail(t *testing.T) {
 	if err := svc.SendCode(ctx, "not-an-email", "1.2.3.4"); !errors.Is(err, ErrInvalidEmail) {
 		t.Fatalf("bad email: want ErrInvalidEmail, got %v", err)
 	}
-	if err := svc.SendCode(ctx, "Alice <alice@example.com>", "1.2.3.4"); !errors.Is(err, ErrInvalidEmail) {
+	if err := svc.SendCode(ctx, "Alice <alice@qq.com>", "1.2.3.4"); !errors.Is(err, ErrInvalidEmail) {
 		t.Fatalf("display-name email: want ErrInvalidEmail, got %v", err)
+	}
+}
+
+func TestEmailVerification_NonQQEmailRejected(t *testing.T) {
+	svc, mr, sent := newTestEmailVerificationService(t)
+	ctx := context.Background()
+
+	// A non-QQ address is rejected before any code is stored or sent.
+	if err := svc.SendCode(ctx, "someone@gmail.com", "1.2.3.4"); !errors.Is(err, ErrNonQQEmail) {
+		t.Fatalf("non-QQ email: want ErrNonQQEmail, got %v", err)
+	}
+	if len(*sent) != 0 {
+		t.Fatalf("non-QQ email must not receive a code, got %d sends", len(*sent))
+	}
+	if mr.Exists(verificationCodeKey("someone@gmail.com")) {
+		t.Fatalf("no code may be stored for a non-QQ email")
+	}
+
+	// A QQ address (case-insensitive) still works.
+	if err := svc.SendCode(ctx, "Someone@QQ.COM", "1.2.3.4"); err != nil {
+		t.Fatalf("QQ email: %v", err)
+	}
+	if len(*sent) != 1 {
+		t.Fatalf("want 1 sent email for the QQ address, got %d", len(*sent))
 	}
 }

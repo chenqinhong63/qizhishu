@@ -480,6 +480,10 @@ const handleSendVerificationCode = async () => {
     MessagePlugin.warning(t('auth.emailInvalid'))
     return
   }
+  if (!email.toLowerCase().endsWith('@qq.com')) {
+    MessagePlugin.warning(t('auth.qqEmailOnly'))
+    return
+  }
   if (codeCountdown.value > 0 || codeSending.value) return
   codeSending.value = true
   try {

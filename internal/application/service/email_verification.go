@@ -54,6 +54,9 @@ const (
 var (
 	// ErrInvalidEmail means the supplied address is not a bare email address.
 	ErrInvalidEmail = errors.New("invalid email address")
+	// ErrNonQQEmail means the address is not a QQ Mail address.
+	// Registration is restricted to QQ Mail.
+	ErrNonQQEmail = errors.New("only QQ Mail is supported for registration")
 	// ErrMailNotConfigured means the mail section is missing host,
 	// username or password, so no code can be sent or verified.
 	ErrMailNotConfigured = errors.New("mail service is not configured")
@@ -137,6 +140,13 @@ func normalizeEmail(email string) (string, error) {
 	return normalized, nil
 }
 
+// IsQQEmail reports whether the address is a QQ Mail address
+// (case-insensitive @qq.com domain). Registration is restricted to
+// QQ Mail, so this gates both sending codes and registering.
+func IsQQEmail(email string) bool {
+	return strings.HasSuffix(strings.TrimSpace(strings.ToLower(email)), "@qq.com")
+}
+
 // SendCode sends a 6-digit registration code to the given email.
 // Already-registered emails return nil without sending anything, so
 // callers cannot probe whether an address is registered.
@@ -147,6 +157,9 @@ func (s *EmailVerificationService) SendCode(ctx context.Context, email, clientIP
 	normalized, err := normalizeEmail(email)
 	if err != nil {
 		return err
+	}
+	if !IsQQEmail(normalized) {
+		return ErrNonQQEmail
 	}
 
 	// Already registered: pretend success, send nothing.
