@@ -313,6 +313,13 @@ onBeforeUnmount(() => {
 })
 
 const kindLabel = (kind: string) => {
+  // 企业提醒（TASK-C1）：四个 kind 的中文标签。先走显式分支；长远应与
+  // automation.* 一样落到 i18n 的 notifications.kinds.* 里（common.ts），
+  // 本次按任务要求只改这一个前端文件，暂不碰 i18n 文件。
+  if (kind === 'enterprise.followup_due') return '跟进到期'
+  if (kind === 'enterprise.contract_expiry') return '合同到期'
+  if (kind === 'enterprise.onboarding_materials') return '入职材料未齐'
+  if (kind === 'enterprise.daily_brief') return '每日简报'
   const key = `notifications.kinds.${kind.replace('.', '_')}`
   return te(key) ? t(key) : t('notifications.title')
 }
