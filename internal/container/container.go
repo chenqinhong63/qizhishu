@@ -574,6 +574,14 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewDataSourceService))
 	must(container.Invoke(startDataSourceScheduler))
 	logger.Debugf(ctx, "[Container] Data source sync framework registered")
+	// Enterprise reminders: daily 08:30 brief + hourly scan. Pure database
+	// scans on a wall-clock cron (Asia/Shanghai); no Automation records —
+	// automation runs an agent session and would call a model.
+	must(container.Provide(service.NewEnterpriseBriefJob))
+	must(container.Provide(service.NewEnterpriseScanJob))
+	must(container.Provide(service.NewEnterpriseScheduler))
+	must(container.Invoke(startEnterpriseScheduler))
+	logger.Debugf(ctx, "[Container] Enterprise reminder scheduler registered")
 	must(container.Invoke(startAuditLogRetention))
 	logger.Debugf(ctx, "[Container] Audit log retention runner registered")
 	must(container.Provide(service.NewHousekeepingService))
@@ -2181,6 +2189,18 @@ func startDataSourceScheduler(scheduler *datasource.Scheduler, cleaner interface
 	}
 
 	cleaner.RegisterWithName("DataSourceScheduler", func() error {
+		scheduler.StopWithin(cleanupStepTimeout)
+		return nil
+	})
+}
+
+// startEnterpriseScheduler starts the enterprise reminder cron scheduler and registers cleanup.
+func startEnterpriseScheduler(scheduler *service.EnterpriseScheduler, cleaner interfaces.ResourceCleaner) {
+	if err := scheduler.Start(context.Background()); err != nil {
+		logger.Warnf(context.Background(), "[Container] enterprise scheduler start failed: %v", err)
+	}
+
+	cleaner.RegisterWithName("EnterpriseScheduler", func() error {
 		scheduler.StopWithin(cleanupStepTimeout)
 		return nil
 	})
