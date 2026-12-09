@@ -62,6 +62,13 @@ var ToolCapabilityRequirements = map[string]ToolRequirement{
 	"todo_write": {},
 	"ask_user":   {},
 
+	// ---- enterprise MVP (no KB dependency; reads the enterprise tables
+	// through fixed, tenant-scoped SELECTs) ----
+	"sales_followup_overdue":      {},
+	"contract_expiry_scan":        {},
+	"onboarding_checklist_status": {},
+	"sales_pipeline_summary":      {},
+
 	// ---- RAG / chunk retrieval (need at least one chunk-indexed KB) ----
 	"search_knowledge":      {AnyOf: []KBCapability{CapVector, CapKeyword}, ConsumesFiles: true},
 	"read_document":         documentReaderRequirement,

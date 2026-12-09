@@ -34,6 +34,13 @@ const (
 	ToolDataSchema          = "data_schema"
 	ToolWebSearch           = "web_search"
 	ToolWebFetch            = "web_fetch"
+	// Enterprise tools (TASK-C4): read-only Agent tools over the enterprise
+	// MVP tables. Fixed SELECT, tenant-scoped, never wrapped in
+	// ConfirmedTool, never in DefaultAllowedTools (opt-in like data_analysis).
+	ToolSalesFollowupOverdue      = "sales_followup_overdue"
+	ToolContractExpiryScan        = "contract_expiry_scan"
+	ToolOnboardingChecklistStatus = "onboarding_checklist_status"
+	ToolSalesPipelineSummary      = "sales_pipeline_summary"
 	// Unified reading: workspace access follows sandbox file capability;
 	// skill resources follow SkillsEnabled and do not require a sandbox.
 	// attachment:// is added whenever the session has stored attachments,
@@ -174,6 +181,11 @@ func AvailableToolDefinitions() []AvailableTool {
 		{Name: ToolWikiUpdateIssue, Label: "更新Wiki问题状态", Description: "更新特定的Wiki页面问题状态", Group: ToolGroupWikiIssue},
 		{Name: ToolDataAnalysis, Label: "数据分析", Description: "理解数据文件并进行数据分析", Group: ToolGroupData},
 		{Name: ToolDataSchema, Label: "查看数据元信息", Description: "获取表格文件的元信息", Group: ToolGroupData},
+		// Enterprise MVP (read-only, tenant-scoped, opt-in).
+		{Name: ToolSalesFollowupOverdue, Label: "跟进逾期清单", Description: "列出本租户内跟进逾期的客户", Group: ToolGroupData},
+		{Name: ToolContractExpiryScan, Label: "合同到期扫描", Description: "扫描本租户内临期合同", Group: ToolGroupData},
+		{Name: ToolOnboardingChecklistStatus, Label: "入职清单状态", Description: "按员工汇总入职清单完成与逾期情况", Group: ToolGroupData},
+		{Name: ToolSalesPipelineSummary, Label: "销售管道汇总", Description: "按阶段汇总客户数与金额", Group: ToolGroupData},
 	}
 }
 

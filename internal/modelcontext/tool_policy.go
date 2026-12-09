@@ -124,6 +124,15 @@ var toolHandlePolicies = map[string]toolHandlePolicy{
 	"data_schema": {
 		sourceIDKeys: map[string]struct{}{"knowledge_id": {}},
 	},
+	// Enterprise MVP tools (TASK-C4) return structured rows from the
+	// enterprise tables. The rows carry business UUIDs (customer / contract /
+	// onboarding IDs), not chunk, document or KB handles, so there is nothing
+	// to compact or decode: the empty policy is the explicit answer, and the
+	// model quotes names and dates from the structured output like prose.
+	"sales_followup_overdue":      {},
+	"contract_expiry_scan":        {},
+	"onboarding_checklist_status": {},
+	"sales_pipeline_summary":      {},
 	"web_fetch": {
 		sourceIDKeys: map[string]struct{}{"url": {}, "urls": {}},
 		sourceOutput: true,

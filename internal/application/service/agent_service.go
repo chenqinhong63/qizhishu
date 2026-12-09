@@ -1639,6 +1639,14 @@ func (s *agentService) registerTools(
 			toolToRegister = tools.NewSearchMemoryTool(s.memoryService)
 		case tools.ToolDatabaseQuery:
 			toolToRegister = tools.NewDatabaseQueryTool(s.db, config.SearchTargets)
+		case tools.ToolSalesFollowupOverdue:
+			toolToRegister = tools.NewSalesFollowupOverdueTool(s.db)
+		case tools.ToolContractExpiryScan:
+			toolToRegister = tools.NewContractExpiryScanTool(s.db)
+		case tools.ToolOnboardingChecklistStatus:
+			toolToRegister = tools.NewOnboardingChecklistStatusTool(s.db)
+		case tools.ToolSalesPipelineSummary:
+			toolToRegister = tools.NewSalesPipelineSummaryTool(s.db)
 		case tools.ToolWebSearch:
 			toolToRegister = tools.NewWebSearchTool(webClient, config.WebSearchMaxResults)
 			logger.Infof(ctx, "Registered web_search tool for session: %s, maxResults: %d, providerID: %s", sessionID, config.WebSearchMaxResults, config.WebSearchProviderID)
