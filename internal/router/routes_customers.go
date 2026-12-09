@@ -4,18 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Tencent/WeKnora/internal/handler"
-	"github.com/Tencent/WeKnora/internal/middleware"
-	"github.com/Tencent/WeKnora/internal/types"
 )
-
-// OwnedCustomerOrAdmin gates mutations on a customer: its owner (the
-// responsible salesperson, still a Contributor or above) or any Admin+.
-// It mirrors OwnedMeetingOrAdmin and lives in this file so the customer
-// module does not touch the shared rbac.go; the merge step may move it
-// there next to the other Owned*OrAdmin guards.
-func (g *rbacGuards) OwnedCustomerOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
-	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
-}
 
 // RegisterCustomerRoutes registers the customer / pipeline flow.
 //

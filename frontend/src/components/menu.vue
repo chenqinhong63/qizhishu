@@ -97,7 +97,7 @@
                         <div class="menu_item-box">
                             <div class="menu_icon" :class="`menu_icon--${item.icon}`">
                                 <img class="icon"
-                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'contribution' ? contributionIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
+                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'meeting' ? meetingIcon : item.icon == 'customer' ? customerIcon : item.icon == 'contract' ? contractIcon : item.icon == 'employee-onboarding' ? employeeOnboardingIcon : item.icon == 'channel' ? channelIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'contribution' ? contributionIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
                                     alt="">
                             </div>
                             <template v-if="!uiStore.sidebarCollapsed">
@@ -472,6 +472,12 @@ const isMenuItemActive = (itemPath: string): boolean => {
             return currentRoute === 'automationList';
         case 'meetings':
             return currentRoute === 'meetingList' || currentRoute === 'meetingDetail';
+        case 'customers':
+            return currentRoute === 'customerList' || currentRoute === 'customerDetail';
+        case 'contracts':
+            return currentRoute === 'contracts' || currentRoute === 'contractDetail';
+        case 'employee-onboarding':
+            return currentRoute === 'employeeOnboardingList' || currentRoute === 'employeeOnboardingDetail';
         case 'channels':
             return currentRoute === 'messageChannels';
         case 'organizations':
@@ -504,7 +510,7 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
-const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'channels', 'toolbox', 'organizations', 'contributions']);
+const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'meetings', 'customers', 'contracts', 'employee-onboarding', 'channels', 'toolbox', 'organizations', 'contributions']);
 
 const topMenuItems = computed<MenuItem[]>(() => {
     return (visibleMenuArr.value as unknown as MenuItem[]).filter((item: MenuItem) => TOP_MENU_PATHS.has(item.path));
@@ -1167,6 +1173,9 @@ let artifactIcon = ref('artifact.svg');
 let toolboxIcon = ref('toolbox.svg');
 let automationIcon = ref('automation.svg');
 let meetingIcon = ref('meeting.svg');
+let customerIcon = ref('customer.svg');
+let contractIcon = ref('contract.svg');
+let employeeOnboardingIcon = ref('employee-onboarding.svg');
 let channelIcon = ref('channel.svg');
 let organizationIcon = ref('organization.svg');
 let contributionIcon = ref('integration.svg');
@@ -1192,6 +1201,9 @@ const getIcon = (path: string) => {
     toolboxIcon.value = route.name === 'toolbox' ? 'toolbox-green.svg' : 'toolbox.svg';
     automationIcon.value = route.name === 'automationList' ? 'automation-green.svg' : 'automation.svg';
     meetingIcon.value = route.name === 'meetingList' || route.name === 'meetingDetail' ? 'meeting-green.svg' : 'meeting.svg';
+    customerIcon.value = route.name === 'customerList' || route.name === 'customerDetail' ? 'customer-green.svg' : 'customer.svg';
+    contractIcon.value = route.name === 'contracts' || route.name === 'contractDetail' ? 'contract-green.svg' : 'contract.svg';
+    employeeOnboardingIcon.value = route.name === 'employeeOnboardingList' || route.name === 'employeeOnboardingDetail' ? 'employee-onboarding-green.svg' : 'employee-onboarding.svg';
     channelIcon.value = route.name === 'messageChannels' ? 'channel-green.svg' : 'channel.svg';
 
     contributionIcon.value = route.name === 'contributionReview' ? 'integration-green.svg' : 'integration.svg';

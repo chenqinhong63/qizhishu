@@ -473,6 +473,24 @@ func (g *rbacGuards) OwnedContractOrAdmin(lookup middleware.CreatorLookup) gin.H
 	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
 }
 
+// OwnedCustomerOrAdmin gates mutations on a customer: its owner (the
+// responsible salesperson, still a Contributor or above) or any Admin+.
+// Same matrix as OwnedMeetingOrAdmin; the customers table has no
+// created_by column, so the handler lookup returns the customer's owner
+// instead of a creator.
+func (g *rbacGuards) OwnedCustomerOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
+	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
+}
+
+// OwnedOnboardingOrAdmin gates mutations on one onboarding item: its
+// owner (the responsible person; Create defaults an empty owner to the
+// caller) or any Admin+. Same matrix as OwnedMeetingOrAdmin; the
+// onboarding_tasks table has no created_by column, so the handler lookup
+// returns the item's owner instead of a creator.
+func (g *rbacGuards) OwnedOnboardingOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
+	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
+}
+
 // OwnedKBOrAdminFromKbIDParam is the same matrix as OwnedKBOrAdmin but
 // addresses the KB via :kbId (used by /initialization/* routes). KB
 // configuration changes — picking the embedding/parser/storage

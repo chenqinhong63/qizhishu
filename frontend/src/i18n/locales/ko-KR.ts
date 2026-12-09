@@ -9,6 +9,9 @@ import settings from './ko-KR/settings.ts'
 import system from './ko-KR/system.ts'
 import meeting from './ko-KR/meeting.ts'
 import employee from './ko-KR/employee.ts'
+import customer from './ko-KR/customer.ts'
+import contract from './ko-KR/contract.ts'
+import employeeOnboarding from './ko-KR/employee-onboarding.ts'
 
 export default {
   ...common,
@@ -22,4 +25,7 @@ export default {
   ...system,
   ...meeting,
   ...employee,
+  ...customer,
+  ...contract,
+  ...employeeOnboarding,
 }

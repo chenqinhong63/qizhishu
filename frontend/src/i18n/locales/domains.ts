@@ -10,6 +10,9 @@ export const LOCALE_DOMAINS = [
   'system',
   'meeting',
   'employee',
+  'customer',
+  'contract',
+  'employee-onboarding',
 ] as const
 
 export type LocaleDomain = (typeof LOCALE_DOMAINS)[number]
@@ -135,6 +138,11 @@ export const DOMAIN_BY_NAMESPACE: Readonly<Record<string, LocaleDomain>> = {
   // employee question-and-answer workspace and the content submission review flow
   employee: 'employee',
   contribution: 'employee',
+
+  // enterprise MVP: sales pipeline, contract ledger, employee onboarding
+  customer: 'customer',
+  contract: 'contract',
+  'employee-onboarding': 'employee-onboarding',
 }
 
 export function resolveLocaleDomain(namespace: string): LocaleDomain {

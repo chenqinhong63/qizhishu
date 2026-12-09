@@ -9,6 +9,9 @@ import settings from './ru-RU/settings.ts'
 import system from './ru-RU/system.ts'
 import meeting from './ru-RU/meeting.ts'
 import employee from './ru-RU/employee.ts'
+import customer from './ru-RU/customer.ts'
+import contract from './ru-RU/contract.ts'
+import employeeOnboarding from './ru-RU/employee-onboarding.ts'
 
 export default {
   ...common,
@@ -22,4 +25,7 @@ export default {
   ...system,
   ...meeting,
   ...employee,
+  ...customer,
+  ...contract,
+  ...employeeOnboarding,
 }

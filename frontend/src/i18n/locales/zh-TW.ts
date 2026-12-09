@@ -9,6 +9,9 @@ import settings from './zh-TW/settings.ts'
 import system from './zh-TW/system.ts'
 import meeting from './zh-TW/meeting.ts'
 import employee from './zh-TW/employee.ts'
+import customer from './zh-TW/customer.ts'
+import contract from './zh-TW/contract.ts'
+import employeeOnboarding from './zh-TW/employee-onboarding.ts'
 
 export default {
   ...common,
@@ -22,4 +25,7 @@ export default {
   ...system,
   ...meeting,
   ...employee,
+  ...customer,
+  ...contract,
+  ...employeeOnboarding,
 }

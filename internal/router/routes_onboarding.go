@@ -4,19 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Tencent/WeKnora/internal/handler"
-	"github.com/Tencent/WeKnora/internal/middleware"
-	"github.com/Tencent/WeKnora/internal/types"
 )
-
-// OwnedOnboardingOrAdmin gates mutations on one onboarding item: its
-// owner (the responsible person; Create defaults an empty owner to the
-// caller) or any Admin+. It mirrors OwnedMeetingOrAdmin and lives in
-// this file so the onboarding module does not touch the shared rbac.go;
-// the merge step may move it there next to the other Owned*OrAdmin
-// guards.
-func (g *rbacGuards) OwnedOnboardingOrAdmin(lookup middleware.CreatorLookup) gin.HandlerFunc {
-	return middleware.RequireOwnershipOrRole(types.TenantRoleAdmin, lookup, g.cfg)
-}
 
 // RegisterOnboardingRoutes registers the employee-onboarding flow.
 //

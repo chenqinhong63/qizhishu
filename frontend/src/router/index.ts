@@ -177,6 +177,42 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
+          path: "customers",
+          name: "customerList",
+          component: () => import("../views/customer/CustomerList.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "customers/:customerId",
+          name: "customerDetail",
+          component: () => import("../views/customer/CustomerDetail.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "contracts",
+          name: "contracts",
+          component: () => import("../views/contract/ContractList.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "contracts/:contractId",
+          name: "contractDetail",
+          component: () => import("../views/contract/ContractDetail.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "employee-onboarding",
+          name: "employeeOnboardingList",
+          component: () => import("../views/employee-onboarding/EmployeeOnboardingList.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
+          path: "employee-onboarding/:onboardingId",
+          name: "employeeOnboardingDetail",
+          component: () => import("../views/employee-onboarding/EmployeeOnboardingDetail.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
           path: "channels",
           name: "messageChannels",
           component: () => import("../views/channels/MessageChannels.vue"),
