@@ -24,10 +24,10 @@ var onboardingChecklistStatusTool = BaseTool{
 // OnboardingChecklistStatusInput defines the input parameters for
 // onboarding_checklist_status.
 type OnboardingChecklistStatusInput struct {
-	EmployeeName   string `json:"employee_name,omitempty" jsonschema:"Optional exact employee name; when set, only that employee is reported"`
-	OverdueOnly    bool   `json:"overdue_only,omitempty" jsonschema:"When true, only employees with at least one overdue item are reported"`
-	JoinWithinDays int    `json:"join_within_days,omitempty" jsonschema:"When > 0, only employees joining within this many days are reported (0 means no filter)"`
-	Limit          int    `json:"limit,omitempty" jsonschema:"Max checklist rows read before grouping (default 20, max 100)"`
+	EmployeeName   string `json:"employee_name,omitempty" jsonschema:"Only that employee when set"`
+	OverdueOnly    bool   `json:"overdue_only,omitempty" jsonschema:"Only employees with an overdue item"`
+	JoinWithinDays int    `json:"join_within_days,omitempty" jsonschema:"Only joiners within this many days (0: all)"`
+	Limit          int    `json:"limit,omitempty" jsonschema:"Max rows read before grouping (default 20, max 100)"`
 }
 
 // OnboardingChecklistStatusTool reports checklist status per employee for
@@ -131,7 +131,8 @@ func (t *OnboardingChecklistStatusTool) Execute(ctx context.Context, args json.R
 	var b strings.Builder
 	fmt.Fprintf(&b, "<onboarding_status total_employees=\"%d\" source=\"onboarding_tasks\">\n", len(summaries))
 	for _, s := range summaries {
-		fmt.Fprintf(&b, "<employee name=\"%s\" join_date=\"%s\" total=\"%d\" done=\"%d\" pending=\"%d\" overdue=\"%d\">\n",
+		fmt.Fprintf(&b, "<employee name=\"%s\" join_date=\"%s\" total=\"%d\" done=\"%d\" "+
+			"pending=\"%d\" overdue=\"%d\">\n",
 			xmlEscape(s.EmployeeName), s.JoinDate.String(), s.Total, s.Done, s.Pending, s.Overdue)
 		for _, item := range s.Items {
 			fmt.Fprintf(&b, "<item due_date=\"%s\" done=\"%t\" overdue=\"%t\">%s</item>\n",

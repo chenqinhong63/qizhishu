@@ -22,7 +22,8 @@ export default {
         result: '例如：电话聊过，客户要报价',
         note: '补充说明（可选）'
       },
-      oneRequired: '请填写跟进结果，或选一个下次跟进时间',
+      resultRequired: '请填写跟进结果',
+      nextFollowAtRequired: '请选择下次跟进时间',
       resultTooLong: '跟进结果最多 {max} 个字',
       noteTooLong: '备注最多 {max} 个字',
       submit: '保存跟进',

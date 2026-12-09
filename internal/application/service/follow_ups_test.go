@@ -189,14 +189,18 @@ func TestFollowUpServiceCreateStampsCustomerLastFollowed(t *testing.T) {
 	require.True(t, stamped.NextFollowAt.Equal(next), "next_follow_at must follow the follow-up's next date")
 }
 
-func TestFollowUpServiceCreateWithDateOnly(t *testing.T) {
+func TestFollowUpServiceCreateRejectsDateOnlyAndResultOnly(t *testing.T) {
 	repo, cust := followUpTestSetup()
 	svc := NewFollowUpService(repo, nil)
 	next := time.Now().UTC().Add(24 * time.Hour)
-	created, err := svc.CreateFollowUp(customerTestCtx(10000, "seller-a"), cust.ID,
+	_, err := svc.CreateFollowUp(customerTestCtx(10000, "seller-a"), cust.ID,
 		&types.CreateFollowUpRequest{NextFollowAt: &next})
-	require.NoError(t, err)
-	require.Equal(t, "", created.Result, "a date-only follow-up has an empty result")
+	require.ErrorIs(t, err, types.ErrFollowUpInvalidInput, "a date without a result must be rejected")
+	require.Contains(t, err.Error(), "result", "the error must name the missing field")
+	_, err = svc.CreateFollowUp(customerTestCtx(10000, "seller-a"), cust.ID,
+		&types.CreateFollowUpRequest{Result: "call"})
+	require.ErrorIs(t, err, types.ErrFollowUpInvalidInput, "a result without a next date must be rejected")
+	require.Contains(t, err.Error(), "next_follow_at", "the error must name the missing field")
 }
 
 func TestFollowUpServiceCreateRejectsEmptyContact(t *testing.T) {
@@ -205,18 +209,21 @@ func TestFollowUpServiceCreateRejectsEmptyContact(t *testing.T) {
 	_, err := svc.CreateFollowUp(customerTestCtx(10000, "seller-a"), cust.ID,
 		&types.CreateFollowUpRequest{Result: "   ", Note: "nothing else"})
 	require.ErrorIs(t, err, types.ErrFollowUpInvalidInput, "neither result nor next date must be rejected")
+	require.Contains(t, err.Error(), "result")
+	require.Contains(t, err.Error(), "next_follow_at")
 }
 
 func TestFollowUpServiceCreateMissingCustomerIs404(t *testing.T) {
 	repo, _ := followUpTestSetup()
 	svc := NewFollowUpService(repo, nil)
+	next := time.Now().UTC().Add(24 * time.Hour)
 	// A customer id that was never registered.
 	_, err := svc.CreateFollowUp(customerTestCtx(10000, "seller-a"), "cust-missing",
-		&types.CreateFollowUpRequest{Result: "hi"})
+		&types.CreateFollowUpRequest{Result: "hi", NextFollowAt: &next})
 	require.ErrorIs(t, err, types.ErrCustomerNotFound)
 	// A customer of another tenant behaves like a missing row.
 	_, err = svc.CreateFollowUp(customerTestCtx(10001, "seller-b"), "cust-1",
-		&types.CreateFollowUpRequest{Result: "hi"})
+		&types.CreateFollowUpRequest{Result: "hi", NextFollowAt: &next})
 	require.ErrorIs(t, err, types.ErrCustomerNotFound, "cross-tenant customer must look missing, never leak")
 }
 
@@ -240,9 +247,10 @@ func TestFollowUpServiceListIsTenantAndCustomerScoped(t *testing.T) {
 		Stage: types.CustomerStageLead, ValueLevel: types.CustomerValueMedium,
 	}
 	repo.addCustomer(other)
-	_, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "first"})
+	next := time.Now().UTC().Add(24 * time.Hour)
+	_, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "first", NextFollowAt: &next})
 	require.NoError(t, err)
-	_, err = svc.CreateFollowUp(ctxA, other.ID, &types.CreateFollowUpRequest{Result: "second"})
+	_, err = svc.CreateFollowUp(ctxA, other.ID, &types.CreateFollowUpRequest{Result: "second", NextFollowAt: &next})
 	require.NoError(t, err)
 	res, err := svc.ListFollowUps(ctxA, cust.ID, &types.FollowUpListFilter{})
 	require.NoError(t, err)
@@ -258,7 +266,8 @@ func TestFollowUpServiceUpdateAndDeleteAreTenantScoped(t *testing.T) {
 	repo, cust := followUpTestSetup()
 	svc := NewFollowUpService(repo, nil)
 	ctxA := customerTestCtx(10000, "seller-a")
-	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call"})
+	next := time.Now().UTC().Add(24 * time.Hour)
+	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call", NextFollowAt: &next})
 	require.NoError(t, err)
 	result := "call again, sent quote"
 	updated, err := svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &result})
@@ -273,25 +282,27 @@ func TestFollowUpServiceUpdateAndDeleteAreTenantScoped(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrFollowUpNotFound)
 }
 
-func TestFollowUpServiceUpdateKeepsAtLeastOneContact(t *testing.T) {
+func TestFollowUpServiceUpdateRequiresBothContactFields(t *testing.T) {
 	repo, cust := followUpTestSetup()
 	svc := NewFollowUpService(repo, nil)
 	ctxA := customerTestCtx(10000, "seller-a")
-	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call"})
+	next := time.Now().UTC().Add(24 * time.Hour)
+	created, err := svc.CreateFollowUp(ctxA, cust.ID, &types.CreateFollowUpRequest{Result: "call", NextFollowAt: &next})
 	require.NoError(t, err)
-	// Clearing the only result without setting a next date must fail.
+	// Clearing the result must fail: the merged row would have no result.
 	empty := ""
 	_, err = svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &empty})
 	require.ErrorIs(t, err, types.ErrFollowUpInvalidInput)
-	// Setting a next date first, then clearing the result, is fine.
-	next := time.Now().UTC().Add(24 * time.Hour)
-	updated, err := svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{NextFollowAt: &next})
-	require.NoError(t, err)
-	require.NotNil(t, updated.NextFollowAt)
-	updated, err = svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &empty})
-	require.NoError(t, err)
-	require.Equal(t, "", updated.Result)
-	// Clearing the next date too must fail again (nothing left).
-	updated, err = svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{ClearNextFollowAt: true})
+	require.Contains(t, err.Error(), "result", "the error must name the missing field")
+	// Clearing the next date must fail the same way.
+	_, err = svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{ClearNextFollowAt: true})
 	require.ErrorIs(t, err, types.ErrFollowUpInvalidInput)
+	require.Contains(t, err.Error(), "next_follow_at", "the error must name the missing field")
+	// Setting both at once is fine.
+	result := "call again, sent quote"
+	next2 := time.Now().UTC().Add(48 * time.Hour)
+	updated, err := svc.UpdateFollowUp(ctxA, cust.ID, created.ID, &types.UpdateFollowUpRequest{Result: &result, NextFollowAt: &next2})
+	require.NoError(t, err)
+	require.Equal(t, "call again, sent quote", updated.Result)
+	require.NotNil(t, updated.NextFollowAt)
 }

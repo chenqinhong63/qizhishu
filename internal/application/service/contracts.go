@@ -129,7 +129,7 @@ func (s *contractService) CreateContract(ctx context.Context, req *types.CreateC
 }
 
 func (s *contractService) ListContracts(ctx context.Context, filter *types.ContractListFilter) (*types.ContractListResult, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -138,6 +138,12 @@ func (s *contractService) ListContracts(ctx context.Context, filter *types.Contr
 	}
 	if err := filter.Validate(); err != nil {
 		return nil, err
+	}
+	// US-09: a non-admin caller only ever lists their own rows. The
+	// filter is forced, not defaulted: a client-supplied owner_id must
+	// not widen the scope to another salesperson's contracts.
+	if !enterpriseSeesAllTenants(ctx) {
+		filter.OwnerID = userID
 	}
 	items, total, err := s.repo.ListContracts(ctx, tenantID, filter)
 	if err != nil {
@@ -154,7 +160,7 @@ func (s *contractService) ListContracts(ctx context.Context, filter *types.Contr
 }
 
 func (s *contractService) GetContract(ctx context.Context, id string) (*types.Contract, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -162,12 +168,18 @@ func (s *contractService) GetContract(ctx context.Context, id string) (*types.Co
 	if err != nil {
 		return nil, err
 	}
+	// US-09: a non-admin caller may not open another salesperson's
+	// contract. A foreign row behaves like a missing row (404, never
+	// 403) so its existence, counterparty and amount are not revealed.
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return nil, types.ErrContractNotFound
+	}
 	c.FillDerived(s.now())
 	return c, nil
 }
 
 func (s *contractService) UpdateContract(ctx context.Context, id string, req *types.UpdateContractRequest) (*types.Contract, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -177,6 +189,11 @@ func (s *contractService) UpdateContract(ctx context.Context, id string, req *ty
 	c, err := s.repo.GetContract(ctx, tenantID, strings.TrimSpace(id))
 	if err != nil {
 		return nil, err
+	}
+	// The ownership check runs before any mutation: a rejected update
+	// must leave the row untouched (US-09).
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return nil, types.ErrContractNotFound
 	}
 	// Only non-nil fields are written; the loaded row supplies the rest,
 	// so a partial update cannot blank a field by accident.
@@ -219,13 +236,18 @@ func (s *contractService) UpdateContract(ctx context.Context, id string, req *ty
 }
 
 func (s *contractService) DeleteContract(ctx context.Context, id string) error {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return err
 	}
 	// Load first so a missing or foreign-tenant id is a 404, not a silent no-op.
-	if _, err := s.repo.GetContract(ctx, tenantID, strings.TrimSpace(id)); err != nil {
+	c, err := s.repo.GetContract(ctx, tenantID, strings.TrimSpace(id))
+	if err != nil {
 		return err
+	}
+	// US-09: a non-admin caller may not delete another salesperson's row.
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return types.ErrContractNotFound
 	}
 	if err := s.repo.DeleteContract(ctx, tenantID, strings.TrimSpace(id)); err != nil {
 		return err

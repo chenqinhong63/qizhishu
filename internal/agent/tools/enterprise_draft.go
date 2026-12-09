@@ -44,7 +44,8 @@ type EnterpriseDraftInput struct {
 func RenderEnterpriseDraft(in EnterpriseDraftInput) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "【草稿 · 仅供确认】企知枢业务提醒（%s）\n", in.Date.Format("2006-01-02"))
-	b.WriteString("以下内容由只读工具从数据库生成，数字全部来自数据库；未经确认不会自动发送，也不会写库。\n")
+	b.WriteString("以下内容由只读工具从数据库生成，数字全部来自数据库；\n")
+	b.WriteString("未经确认不会自动发送，也不会写库。\n")
 
 	any := false
 
@@ -71,7 +72,8 @@ func RenderEnterpriseDraft(in EnterpriseDraftInput) string {
 		any = true
 		fmt.Fprintf(&b, "\n二、合同到期（来源：contracts 表，共 %d 条）\n", len(in.Contracts))
 		for i, r := range in.Contracts {
-			fmt.Fprintf(&b, "%d. %s（对方 %s）：%s 到期，还剩 %d 天", i+1, r.Name, r.Counterparty, r.EndDate.String(), r.DaysUntilExpiry)
+			fmt.Fprintf(&b, "%d. %s（对方 %s）：%s 到期，还剩 %d 天",
+				i+1, r.Name, r.Counterparty, r.EndDate.String(), r.DaysUntilExpiry)
 			if r.ReminderStage != "" {
 				fmt.Fprintf(&b, "（%s）", r.ReminderStage)
 			}
@@ -86,7 +88,8 @@ func RenderEnterpriseDraft(in EnterpriseDraftInput) string {
 		any = true
 		fmt.Fprintf(&b, "\n三、入职清单（来源：onboarding_tasks 表，共 %d 人）\n", len(in.Onboarding))
 		for _, s := range in.Onboarding {
-			fmt.Fprintf(&b, "%s（入职 %s）：共 %d 项，已完成 %d 项，未完成 %d 项，其中逾期 %d 项\n",
+			fmt.Fprintf(&b, "%s（入职 %s）：共 %d 项，已完成 %d 项，未完成 %d 项，"+
+				"其中逾期 %d 项\n",
 				s.EmployeeName, s.JoinDate.String(), s.Total, s.Done, s.Pending, s.Overdue)
 		}
 	}

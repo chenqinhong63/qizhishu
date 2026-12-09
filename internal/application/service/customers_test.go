@@ -164,6 +164,76 @@ func customerTestCtx(tenantID uint64, userID string) context.Context {
 	})
 }
 
+func customerTestCtxAs(tenantID uint64, userID string, role types.TenantRole) context.Context {
+	return types.WithCaller(context.Background(), types.Caller{
+		TenantID: tenantID, UserID: userID, Role: role,
+	})
+}
+
+func TestCustomerServiceListIsOwnerScoped(t *testing.T) {
+	repo := newFakeCustomerRepo()
+	svc := NewCustomerService(repo, nil)
+	ctxA := customerTestCtx(10000, "seller-a")
+	ctxB := customerTestCtx(10000, "seller-b")
+	_, err := svc.CreateCustomer(ctxA, &types.CreateCustomerRequest{Name: "A"})
+	require.NoError(t, err)
+	_, err = svc.CreateCustomer(ctxB, &types.CreateCustomerRequest{Name: "B"})
+	require.NoError(t, err)
+	// A contributor lists only their own rows, even when the request
+	// asks for another owner's rows: the service forces the filter.
+	res, err := svc.ListCustomers(ctxA, &types.CustomerListFilter{OwnerID: "seller-b"})
+	require.NoError(t, err)
+	require.Equal(t, int64(1), res.Total)
+	require.Equal(t, "A", res.Items[0].Name)
+	// An admin sees the whole tenant.
+	res, err = svc.ListCustomers(customerTestCtxAs(10000, "boss", types.TenantRoleAdmin), &types.CustomerListFilter{})
+	require.NoError(t, err)
+	require.Equal(t, int64(2), res.Total)
+	// So does the owner.
+	res, err = svc.ListCustomers(customerTestCtxAs(10000, "boss", types.TenantRoleOwner), &types.CustomerListFilter{})
+	require.NoError(t, err)
+	require.Equal(t, int64(2), res.Total)
+}
+
+func TestCustomerServiceGetIsOwnerScoped(t *testing.T) {
+	repo := newFakeCustomerRepo()
+	svc := NewCustomerService(repo, nil)
+	created, err := svc.CreateCustomer(customerTestCtx(10000, "seller-a"), &types.CreateCustomerRequest{Name: "A"})
+	require.NoError(t, err)
+	_, err = svc.GetCustomer(customerTestCtx(10000, "seller-b"), created.ID)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound, "another salesperson must see a missing row, never the row")
+	// Admin and owner may open it.
+	_, err = svc.GetCustomer(customerTestCtxAs(10000, "boss", types.TenantRoleAdmin), created.ID)
+	require.NoError(t, err)
+	_, err = svc.GetCustomer(customerTestCtxAs(10000, "boss", types.TenantRoleOwner), created.ID)
+	require.NoError(t, err)
+}
+
+func TestCustomerServiceUpdateAndDeleteAreOwnerScoped(t *testing.T) {
+	repo := newFakeCustomerRepo()
+	svc := NewCustomerService(repo, nil)
+	ctxA := customerTestCtx(10000, "seller-a")
+	created, err := svc.CreateCustomer(ctxA, &types.CreateCustomerRequest{Name: "A"})
+	require.NoError(t, err)
+	stage := types.CustomerStageQuoted
+	ctxB := customerTestCtx(10000, "seller-b")
+	_, err = svc.UpdateCustomer(ctxB, created.ID, &types.UpdateCustomerRequest{Stage: &stage})
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	got, err := svc.GetCustomer(ctxA, created.ID)
+	require.NoError(t, err)
+	require.Equal(t, types.CustomerStageLead, got.Stage, "a rejected update must not mutate the row")
+	err = svc.DeleteCustomer(ctxB, created.ID)
+	require.ErrorIs(t, err, types.ErrCustomerNotFound)
+	_, err = svc.GetCustomer(ctxA, created.ID)
+	require.NoError(t, err, "a rejected delete must not remove the row")
+	// Admin may update and delete another salesperson's row.
+	adminCtx := customerTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	updated, err := svc.UpdateCustomer(adminCtx, created.ID, &types.UpdateCustomerRequest{Stage: &stage})
+	require.NoError(t, err)
+	require.Equal(t, types.CustomerStageQuoted, updated.Stage)
+	require.NoError(t, svc.DeleteCustomer(adminCtx, created.ID))
+}
+
 func TestCustomerServiceCreateDefaultsStageValueAndOwner(t *testing.T) {
 	repo := newFakeCustomerRepo()
 	svc := NewCustomerService(repo, nil)

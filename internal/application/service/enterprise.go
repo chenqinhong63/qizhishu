@@ -49,6 +49,16 @@ func enterpriseIdentity(ctx context.Context) (tenantID uint64, userID string, er
 	return caller.TenantID, caller.UserID, nil
 }
 
+// enterpriseSeesAllTenants reports whether the caller may read the whole
+// tenant: owner and admin only. Every other role (contributor, viewer,
+// employee, or an unrecognised role) may only read their own rows, so a
+// read service must force owner_id = the caller or reject a foreign row
+// with a 404. Fail closed: an unknown role never widens the scope.
+func enterpriseSeesAllTenants(ctx context.Context) bool {
+	role := types.CallerFromContext(ctx).Role
+	return role == types.TenantRoleOwner || role == types.TenantRoleAdmin
+}
+
 // logEnterpriseDenied records a service-layer access denial into the
 // existing audit_logs table (types.AuditLog, action rbac.access_denied).
 // Best-effort and nil-tolerant, like tenantMemberService.emitAudit: a nil

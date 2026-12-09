@@ -165,7 +165,7 @@ func (s *followUpService) UpdateFollowUp(ctx context.Context, customerID, id str
 	if req.ClearNextFollowAt {
 		f.NextFollowAt = nil
 	}
-	// The merged row must still carry a result or a next date.
+	// The merged row must still carry both a result and a next date.
 	if err := f.CheckContact(); err != nil {
 		return nil, err
 	}

@@ -174,12 +174,16 @@ type UpdateContractRequest struct {
 
 // ContractListFilter is the GET /api/v1/contracts query. Sort is the
 // only ordering the endpoint offers: end_date (default, nearest expiry
-// first) or created_at; order is asc (default) or desc.
+// first) or created_at; order is asc (default) or desc. OwnerID is the
+// responsible salesperson; the service forces it to the caller for
+// non-admin roles (US-09), so a client-supplied value never widens the
+// scope.
 type ContractListFilter struct {
 	Page        int            `form:"page"           json:"page"`
 	PageSize    int            `form:"page_size"      json:"page_size"`
 	Keyword     string         `form:"keyword"        json:"keyword"`
 	Status      ContractStatus `form:"status"         json:"status"`
+	OwnerID     string         `form:"owner_id"       json:"owner_id"`
 	Sort        string         `form:"sort"           json:"sort"`
 	Order       string         `form:"order"          json:"order"`
 	EndDateFrom string         `form:"end_date_from"  json:"end_date_from"`
@@ -197,6 +201,7 @@ const (
 // enums or dates. It mutates the receiver.
 func (f *ContractListFilter) Validate() error {
 	f.Keyword = strings.TrimSpace(f.Keyword)
+	f.OwnerID = strings.TrimSpace(f.OwnerID)
 	f.Sort = strings.TrimSpace(f.Sort)
 	f.Order = strings.TrimSpace(f.Order)
 	f.EndDateFrom = strings.TrimSpace(f.EndDateFrom)

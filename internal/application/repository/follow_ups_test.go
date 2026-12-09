@@ -59,9 +59,10 @@ func (e *followUpTestEnv) createCustomer(id string, tenant uint64) *types.Custom
 func (e *followUpTestEnv) create(customerID, result string) *types.FollowUp {
 	e.t.Helper()
 	now := time.Now().UTC()
+	next := now.Add(3 * 24 * time.Hour)
 	f := &types.FollowUp{
 		ID: uuid.NewString(), TenantID: e.tenant, CustomerID: customerID,
-		AuthorID: "seller-a", Result: result,
+		AuthorID: "seller-a", Result: result, NextFollowAt: &next,
 		CreatedAt: now, UpdatedAt: now,
 	}
 	require.NoError(e.t, e.repo.CreateFollowUp(e.ctx, f))
@@ -88,9 +89,10 @@ func TestFollowUpRepositoryCreateStampsCustomer(t *testing.T) {
 
 func TestFollowUpRepositoryCreateMissingCustomerIs404(t *testing.T) {
 	onFollowUpDBs(t, func(env *followUpTestEnv) {
+		next := time.Now().UTC().Add(24 * time.Hour)
 		f := &types.FollowUp{
 			ID: uuid.NewString(), TenantID: env.tenant, CustomerID: uuid.NewString(),
-			AuthorID: "seller-a", Result: "hi",
+			AuthorID: "seller-a", Result: "hi", NextFollowAt: &next,
 			CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(),
 		}
 		require.ErrorIs(t, env.repo.CreateFollowUp(env.ctx, f), types.ErrCustomerNotFound)
@@ -98,7 +100,7 @@ func TestFollowUpRepositoryCreateMissingCustomerIs404(t *testing.T) {
 		cust := env.createCustomer(uuid.NewString(), env.tenant)
 		foreign := &types.FollowUp{
 			ID: uuid.NewString(), TenantID: env.other, CustomerID: cust.ID,
-			AuthorID: "seller-b", Result: "hi",
+			AuthorID: "seller-b", Result: "hi", NextFollowAt: &next,
 			CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC(),
 		}
 		require.ErrorIs(t, env.repo.CreateFollowUp(env.ctx, foreign), types.ErrCustomerNotFound)

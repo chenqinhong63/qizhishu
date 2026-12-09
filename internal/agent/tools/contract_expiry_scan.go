@@ -24,8 +24,8 @@ var contractExpiryScanTool = BaseTool{
 // ContractExpiryScanInput defines the input parameters for
 // contract_expiry_scan.
 type ContractExpiryScanInput struct {
-	WithinDays int    `json:"within_days,omitempty" jsonschema:"Contracts expiring within this many days are listed (default 30, 1-90)"`
-	OwnerID    string `json:"owner_id,omitempty" jsonschema:"Optional owner user ID; when set, only that owner's contracts are listed"`
+	WithinDays int    `json:"within_days,omitempty" jsonschema:"Expiring within this many days (default 30, 1-90)"`
+	OwnerID    string `json:"owner_id,omitempty" jsonschema:"Only that owner's contracts when set"`
 	Limit      int    `json:"limit,omitempty" jsonschema:"Max rows to return (default 20, max 100)"`
 }
 
@@ -89,10 +89,13 @@ func (t *ContractExpiryScanTool) Execute(ctx context.Context, args json.RawMessa
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "<expiring_contracts total=\"%d\" within_days=\"%d\" source=\"contracts\">\n", len(rows), withinDays)
+	fmt.Fprintf(&b, "<expiring_contracts total=\"%d\" within_days=\"%d\" "+
+		"source=\"contracts\">\n", len(rows), withinDays)
 	for _, r := range rows {
-		fmt.Fprintf(&b, "<contract id=\"%s\" name=\"%s\" counterparty=\"%s\" end_date=\"%s\" days_until_expiry=\"%d\" owner_id=\"%s\"",
-			xmlEscape(r.ID), xmlEscape(r.Name), xmlEscape(r.Counterparty), r.EndDate.String(), r.DaysUntilExpiry, xmlEscape(r.OwnerID))
+		fmt.Fprintf(&b, "<contract id=\"%s\" name=\"%s\" counterparty=\"%s\" "+
+			"end_date=\"%s\" days_until_expiry=\"%d\" owner_id=\"%s\"",
+			xmlEscape(r.ID), xmlEscape(r.Name), xmlEscape(r.Counterparty),
+			r.EndDate.String(), r.DaysUntilExpiry, xmlEscape(r.OwnerID))
 		if r.ReminderStage != "" {
 			fmt.Fprintf(&b, " reminder_stage=\"%s\"", r.ReminderStage)
 		}

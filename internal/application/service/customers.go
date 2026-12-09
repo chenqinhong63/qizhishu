@@ -116,11 +116,13 @@ func (s *customerService) CreateCustomer(ctx context.Context, req *types.CreateC
 	}
 	s.record(ctx, tenantID, c.ID, types.AuditActionCustomerCreated, "customer", c.ID,
 		map[string]any{"stage": string(stage), "value_level": string(valueLevel)})
-	return s.GetCustomer(ctx, c.ID)
+	// Return the created row directly: re-fetching through GetCustomer
+	// would 404 when a caller creates a row for another owner.
+	return c, nil
 }
 
 func (s *customerService) ListCustomers(ctx context.Context, filter *types.CustomerListFilter) (*types.CustomerListResult, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -129,6 +131,12 @@ func (s *customerService) ListCustomers(ctx context.Context, filter *types.Custo
 	}
 	if err := filter.Validate(); err != nil {
 		return nil, err
+	}
+	// US-09: a non-admin caller only ever lists their own rows. The
+	// filter is forced, not defaulted: a client-supplied owner_id must
+	// not widen the scope to another salesperson's customers.
+	if !enterpriseSeesAllTenants(ctx) {
+		filter.OwnerID = userID
 	}
 	items, total, err := s.repo.ListCustomers(ctx, tenantID, filter)
 	if err != nil {
@@ -141,15 +149,25 @@ func (s *customerService) ListCustomers(ctx context.Context, filter *types.Custo
 }
 
 func (s *customerService) GetCustomer(ctx context.Context, id string) (*types.Customer, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetCustomer(ctx, tenantID, id)
+	c, err := s.repo.GetCustomer(ctx, tenantID, id)
+	if err != nil {
+		return nil, err
+	}
+	// US-09: a non-admin caller may not open another salesperson's
+	// customer. A foreign row behaves like a missing row (404, never
+	// 403) so its existence, name, contact and amount are not revealed.
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return nil, types.ErrCustomerNotFound
+	}
+	return c, nil
 }
 
 func (s *customerService) UpdateCustomer(ctx context.Context, id string, req *types.UpdateCustomerRequest) (*types.Customer, error) {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -161,9 +179,14 @@ func (s *customerService) UpdateCustomer(ctx context.Context, id string, req *ty
 	}
 	// Load tenant-scoped first: a row of another tenant is a 404 here,
 	// and the update must not touch fields the request leaves alone.
+	// The ownership check runs before any mutation: a rejected update
+	// must leave the row untouched (US-09).
 	c, err := s.repo.GetCustomer(ctx, tenantID, id)
 	if err != nil {
 		return nil, err
+	}
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return nil, types.ErrCustomerNotFound
 	}
 	var changed []string
 	if req.Name != nil && *req.Name != c.Name {
@@ -193,13 +216,24 @@ func (s *customerService) UpdateCustomer(ctx context.Context, id string, req *ty
 	}
 	s.record(ctx, tenantID, c.ID, types.AuditActionCustomerUpdated, "customer", c.ID,
 		map[string]any{"changed": changed})
-	return s.GetCustomer(ctx, c.ID)
+	// Return the updated row directly: re-fetching through GetCustomer
+	// would 404 when the update transfers ownership to someone else.
+	return c, nil
 }
 
 func (s *customerService) DeleteCustomer(ctx context.Context, id string) error {
-	tenantID, _, err := enterpriseIdentity(ctx)
+	tenantID, userID, err := enterpriseIdentity(ctx)
 	if err != nil {
 		return err
+	}
+	// Load first so a missing, foreign-tenant or foreign-owner id is a
+	// 404, not a silent no-op (US-09).
+	c, err := s.repo.GetCustomer(ctx, tenantID, id)
+	if err != nil {
+		return err
+	}
+	if !enterpriseSeesAllTenants(ctx) && c.OwnerID != userID {
+		return types.ErrCustomerNotFound
 	}
 	if err := s.repo.DeleteCustomer(ctx, tenantID, id); err != nil {
 		return err

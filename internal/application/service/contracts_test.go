@@ -58,6 +58,9 @@ func (f *fakeContractRepo) ListContracts(_ context.Context, tenantID uint64, fil
 		if filter.Status != "" && c.Status != filter.Status {
 			continue
 		}
+		if filter.OwnerID != "" && c.OwnerID != filter.OwnerID {
+			continue
+		}
 		out = append(out, c)
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -117,6 +120,106 @@ func contractEndDate(t *testing.T, s string) types.DateOnly {
 		t.Fatalf("ParseDateOnly(%s): %v", s, err)
 	}
 	return d
+}
+
+func contractTestCtxAs(tenantID uint64, userID string, role types.TenantRole) context.Context {
+	return types.WithCaller(context.Background(), types.Caller{
+		TenantID: tenantID, UserID: userID, Role: role,
+	})
+}
+
+func TestContractServiceListIsOwnerScoped(t *testing.T) {
+	repo := newFakeContractRepo()
+	svc := NewContractService(repo, nil)
+	ctxA := contractTestCtx()
+	ctxB := contractTestCtxAs(10000, "user-2", types.TenantRoleContributor)
+	_, err := svc.CreateContract(ctxA, &types.CreateContractRequest{
+		Name: "合同甲", Counterparty: "Acme", EndDate: contractEndDate(t, "2027-06-30"),
+	})
+	if err != nil {
+		t.Fatalf("CreateContract: %v", err)
+	}
+	_, err = svc.CreateContract(ctxB, &types.CreateContractRequest{
+		Name: "合同乙", Counterparty: "Beta", EndDate: contractEndDate(t, "2027-06-30"),
+	})
+	if err != nil {
+		t.Fatalf("CreateContract: %v", err)
+	}
+	// A contributor lists only their own rows, even when the request
+	// asks for another owner's rows: the service forces the filter.
+	res, err := svc.ListContracts(ctxA, &types.ContractListFilter{OwnerID: "user-2"})
+	if err != nil {
+		t.Fatalf("ListContracts: %v", err)
+	}
+	if len(res.Items) != 1 || res.Items[0].Name != "合同甲" {
+		t.Errorf("ListContracts as contributor = %d items, want only 合同甲", len(res.Items))
+	}
+	// An admin sees the whole tenant.
+	adminCtx := contractTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	res, err = svc.ListContracts(adminCtx, &types.ContractListFilter{})
+	if err != nil {
+		t.Fatalf("ListContracts: %v", err)
+	}
+	if len(res.Items) != 2 {
+		t.Errorf("ListContracts as admin = %d items, want 2", len(res.Items))
+	}
+}
+
+func TestContractServiceGetIsOwnerScoped(t *testing.T) {
+	repo := newFakeContractRepo()
+	svc := NewContractService(repo, nil)
+	ctxA := contractTestCtx()
+	created, err := svc.CreateContract(ctxA, &types.CreateContractRequest{
+		Name: "NDA", Counterparty: "Acme", EndDate: contractEndDate(t, "2027-01-01"),
+	})
+	if err != nil {
+		t.Fatalf("CreateContract: %v", err)
+	}
+	other := contractTestCtxAs(10000, "user-2", types.TenantRoleContributor)
+	if _, err := svc.GetContract(other, created.ID); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("GetContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	adminCtx := contractTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	if _, err := svc.GetContract(adminCtx, created.ID); err != nil {
+		t.Errorf("GetContract as admin = %v, want no error", err)
+	}
+}
+
+func TestContractServiceUpdateAndDeleteAreOwnerScoped(t *testing.T) {
+	repo := newFakeContractRepo()
+	svc := NewContractService(repo, nil)
+	ctxA := contractTestCtx()
+	created, err := svc.CreateContract(ctxA, &types.CreateContractRequest{
+		Name: "NDA", Counterparty: "Acme", EndDate: contractEndDate(t, "2027-01-01"),
+	})
+	if err != nil {
+		t.Fatalf("CreateContract: %v", err)
+	}
+	status := types.ContractStatusTerminated
+	other := contractTestCtxAs(10000, "user-2", types.TenantRoleContributor)
+	if _, err := svc.UpdateContract(other, created.ID, &types.UpdateContractRequest{Status: &status}); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("UpdateContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	got, err := svc.GetContract(ctxA, created.ID)
+	if err != nil {
+		t.Fatalf("GetContract: %v", err)
+	}
+	if got.Status != types.ContractStatusActive {
+		t.Errorf("Status after rejected update = %q, want active (row must not mutate)", got.Status)
+	}
+	if err := svc.DeleteContract(other, created.ID); !errors.Is(err, types.ErrContractNotFound) {
+		t.Errorf("DeleteContract by another salesperson = %v, want ErrContractNotFound", err)
+	}
+	if _, err := svc.GetContract(ctxA, created.ID); err != nil {
+		t.Errorf("GetContract after rejected delete = %v, want no error (row must stay)", err)
+	}
+	adminCtx := contractTestCtxAs(10000, "boss", types.TenantRoleAdmin)
+	if _, err := svc.UpdateContract(adminCtx, created.ID, &types.UpdateContractRequest{Status: &status}); err != nil {
+		t.Errorf("UpdateContract as admin = %v, want no error", err)
+	}
+	if err := svc.DeleteContract(adminCtx, created.ID); err != nil {
+		t.Errorf("DeleteContract as admin = %v, want no error", err)
+	}
 }
 
 func TestContractServiceCreateValidation(t *testing.T) {

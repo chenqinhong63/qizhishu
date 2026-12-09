@@ -87,6 +87,9 @@ func (r *contractRepository) ListContracts(ctx context.Context, tenantID uint64,
 	if filter.Status != "" {
 		q = q.Where("status = ?", string(filter.Status))
 	}
+	if filter.OwnerID != "" {
+		q = q.Where("owner_id = ?", filter.OwnerID)
+	}
 	if filter.EndDateFrom != "" {
 		q = q.Where("end_date >= ?", filter.EndDateFrom)
 	}

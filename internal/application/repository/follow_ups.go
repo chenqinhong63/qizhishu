@@ -48,8 +48,16 @@ func (r *followUpRepository) CreateFollowUp(ctx context.Context, f *types.Follow
 	if strings.TrimSpace(f.CustomerID) == "" {
 		return fmt.Errorf("%w: customer_id is required", types.ErrFollowUpInvalidInput)
 	}
+	// Both contact fields are required (spec.md:22), mirroring
+	// types.FollowUp.CheckContact; a missing field is named.
 	if strings.TrimSpace(f.Result) == "" && f.NextFollowAt == nil {
-		return fmt.Errorf("%w: result or next_follow_at is required", types.ErrFollowUpInvalidInput)
+		return fmt.Errorf("%w: result and next_follow_at are required", types.ErrFollowUpInvalidInput)
+	}
+	if strings.TrimSpace(f.Result) == "" {
+		return fmt.Errorf("%w: result is required", types.ErrFollowUpInvalidInput)
+	}
+	if f.NextFollowAt == nil {
+		return fmt.Errorf("%w: next_follow_at is required", types.ErrFollowUpInvalidInput)
 	}
 	now := r.now()
 	if f.CreatedAt.IsZero() {

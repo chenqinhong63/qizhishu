@@ -23,7 +23,7 @@ var salesPipelineSummaryTool = BaseTool{
 // SalesPipelineSummaryInput defines the input parameters for
 // sales_pipeline_summary.
 type SalesPipelineSummaryInput struct {
-	OwnerID string `json:"owner_id,omitempty" jsonschema:"Optional owner user ID; when set, only that owner's customers are aggregated"`
+	OwnerID string `json:"owner_id,omitempty" jsonschema:"Only that owner's customers when set"`
 }
 
 // SalesPipelineSummaryTool aggregates the pipeline per stage for the
@@ -78,7 +78,8 @@ func (t *SalesPipelineSummaryTool) Execute(ctx context.Context, args json.RawMes
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "<pipeline_summary total_count=\"%d\" total_amount=\"%.2f\" won_count=\"%d\" won_amount=\"%.2f\" source=\"customers\">\n",
+	fmt.Fprintf(&b, "<pipeline_summary total_count=\"%d\" total_amount=\"%.2f\" "+
+		"won_count=\"%d\" won_amount=\"%.2f\" source=\"customers\">\n",
 		summary.TotalCount, summary.TotalAmount, summary.WonCount, summary.WonAmount)
 	for _, s := range stages {
 		fmt.Fprintf(&b, "<stage name=\"%s\" count=\"%d\" amount=\"%.2f\" />\n",

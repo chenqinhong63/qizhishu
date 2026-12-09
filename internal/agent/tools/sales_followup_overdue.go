@@ -25,8 +25,8 @@ var salesFollowupOverdueTool = BaseTool{
 // SalesFollowupOverdueInput defines the input parameters for
 // sales_followup_overdue.
 type SalesFollowupOverdueInput struct {
-	DaysOverdue int    `json:"days_overdue,omitempty" jsonschema:"Days since the last follow-up (or creation) that counts as overdue (default 3, 1-30)"`
-	OwnerID     string `json:"owner_id,omitempty" jsonschema:"Optional owner user ID; when set, only that owner's customers are listed"`
+	DaysOverdue int    `json:"days_overdue,omitempty" jsonschema:"Overdue after this many days (default 3, 1-30)"`
+	OwnerID     string `json:"owner_id,omitempty" jsonschema:"Only that owner's customers when set"`
 	Limit       int    `json:"limit,omitempty" jsonschema:"Max rows to return (default 20, max 100)"`
 }
 
@@ -107,7 +107,8 @@ func (t *SalesFollowupOverdueTool) Execute(ctx context.Context, args json.RawMes
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "<overdue_customers total=\"%d\" days_overdue=\"%d\" source=\"customers\">\n", len(rows), windowDays)
+	fmt.Fprintf(&b, "<overdue_customers total=\"%d\" days_overdue=\"%d\" "+
+		"source=\"customers\">\n", len(rows), windowDays)
 	for _, r := range rows {
 		fmt.Fprintf(&b, "<customer id=\"%s\" name=\"%s\" stage=\"%s\" owner_id=\"%s\" days_overdue=\"%d\"",
 			xmlEscape(r.ID), xmlEscape(r.Name), xmlEscape(r.Stage), xmlEscape(r.OwnerID), r.DaysOverdue)

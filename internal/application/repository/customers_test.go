@@ -53,6 +53,34 @@ func (e *customerTestEnv) create(name, stage string) *types.Customer {
 	return c
 }
 
+func (e *customerTestEnv) createOwned(name, stage, ownerID string) *types.Customer {
+	e.t.Helper()
+	now := time.Now().UTC()
+	c := &types.Customer{
+		ID: uuid.NewString(), TenantID: e.tenant, Name: name, OwnerID: ownerID,
+		Stage: types.CustomerStage(stage), ValueLevel: types.CustomerValueMedium,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	require.NoError(e.t, e.repo.CreateCustomer(e.ctx, c))
+	return c
+}
+
+func TestCustomerRepositoryListFiltersByOwner(t *testing.T) {
+	onCustomerDBs(t, func(env *customerTestEnv) {
+		env.createOwned("A", "lead", "seller-a")
+		env.createOwned("B", "lead", "seller-b")
+		items, total, err := env.repo.ListCustomers(env.ctx, env.tenant, &types.CustomerListFilter{OwnerID: "seller-a"})
+		require.NoError(t, err)
+		require.Equal(t, int64(1), total)
+		require.Len(t, items, 1)
+		require.Equal(t, "A", items[0].Name)
+		// No owner filter lists the whole tenant.
+		_, total, err = env.repo.ListCustomers(env.ctx, env.tenant, &types.CustomerListFilter{})
+		require.NoError(t, err)
+		require.Equal(t, int64(2), total)
+	})
+}
+
 func TestCustomerRepositoryIsolatesTenants(t *testing.T) {
 	onCustomerDBs(t, func(env *customerTestEnv) {
 		created := env.create("A", "lead")

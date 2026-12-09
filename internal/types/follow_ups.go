@@ -11,10 +11,11 @@
 // tenantID comes from the authenticated context, never from the request
 // body.
 //
-// Contact rule: a follow-up must carry a result OR a next follow-up date
-// (at least one). The rule is enforced in the application layer, not by a
-// CHECK constraint (there is no CHECK precedent in the repo); see
-// FollowUp.CheckContact and CreateFollowUpRequest.Validate.
+// Contact rule (spec.md:22): a follow-up must carry BOTH a result AND a
+// next follow-up date. The rule is enforced in the application layer, not
+// by a CHECK constraint (there is no CHECK precedent in the repo); see
+// FollowUp.CheckContact and CreateFollowUpRequest.Validate. A missing
+// field is reported by name, so the caller knows exactly what to fill in.
 package types
 
 import (
@@ -73,7 +74,8 @@ type FollowUp struct {
 	CustomerID string `json:"customer_id" gorm:"type:varchar(36);not null"`
 	AuthorID   string `json:"author_id"   gorm:"type:varchar(36);not null"`
 	Result     string `json:"result"      gorm:"type:text;not null"`
-	// NextFollowAt is nil when the salesperson set no next date.
+	// NextFollowAt is always set on create (both fields are required);
+	// it is nil only for rows written before the rule changed.
 	NextFollowAt *time.Time `json:"next_follow_at,omitempty"`
 	Note         string     `json:"note"        gorm:"type:text;not null"`
 
@@ -93,13 +95,19 @@ func (f *FollowUp) BeforeCreate(_ *gorm.DB) error {
 	return nil
 }
 
-// CheckContact enforces the "result or next follow-up date" rule on the
-// merged row: at least one of Result / NextFollowAt must be present.
-// Exported because the service checks it after merging an update onto the
-// stored row.
+// CheckContact enforces the "result AND next follow-up date" rule on the
+// merged row: both Result and NextFollowAt must be present, and a missing
+// field is named in the error. Exported because the service checks it
+// after merging an update onto the stored row.
 func (f *FollowUp) CheckContact() error {
 	if strings.TrimSpace(f.Result) == "" && f.NextFollowAt == nil {
-		return followUpInvalid("result or next_follow_at is required")
+		return followUpInvalid("result and next_follow_at are required")
+	}
+	if strings.TrimSpace(f.Result) == "" {
+		return followUpInvalid("result is required")
+	}
+	if f.NextFollowAt == nil {
+		return followUpInvalid("next_follow_at is required")
 	}
 	return nil
 }
@@ -110,16 +118,17 @@ func (f *FollowUp) CheckContact() error {
 
 // CreateFollowUpRequest is the body of
 // POST /api/v1/customers/:customerId/follow-ups. Result and NextFollowAt
-// are "at least one required": a salesperson must be able to log a call
-// in seconds (result only) or schedule the next touch (date only).
+// are both required (spec.md:22): a follow-up is only a 30-second update
+// when the outcome and the next step are recorded together.
 type CreateFollowUpRequest struct {
 	Result       string     `json:"result"`
 	NextFollowAt *time.Time `json:"next_follow_at"`
 	Note         string     `json:"note"`
 }
 
-// Validate trims text fields and rejects an empty contact (neither
-// result nor next date) and over-long text. It mutates the receiver.
+// Validate trims text fields and rejects a missing result or a missing
+// next date (naming the missing field) and over-long text. It mutates
+// the receiver.
 func (r *CreateFollowUpRequest) Validate() error {
 	if r == nil {
 		return followUpInvalid("request body is required")
@@ -133,7 +142,13 @@ func (r *CreateFollowUpRequest) Validate() error {
 		return followUpInvalid("note must be at most %d characters", FollowUpMaxNoteRunes)
 	}
 	if r.Result == "" && r.NextFollowAt == nil {
-		return followUpInvalid("result or next_follow_at is required")
+		return followUpInvalid("result and next_follow_at are required")
+	}
+	if r.Result == "" {
+		return followUpInvalid("result is required")
+	}
+	if r.NextFollowAt == nil {
+		return followUpInvalid("next_follow_at is required")
 	}
 	return nil
 }
@@ -150,7 +165,7 @@ type UpdateFollowUpRequest struct {
 }
 
 // Validate trims the set fields and rejects over-long text. It mutates
-// the receiver. The "at least one" rule is checked by the service after
+// the receiver. The "both required" rule is checked by the service after
 // merging the request onto the stored row (CheckContact), because only
 // the merged row knows the final state.
 func (r *UpdateFollowUpRequest) Validate() error {

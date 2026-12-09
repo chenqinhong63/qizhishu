@@ -105,13 +105,33 @@ func TestSalesFollowupOverdueTool(t *testing.T) {
 	days := func(n int) *time.Time { v := now.AddDate(0, 0, -n); return &v }
 	today := func() *time.Time { v := now; return &v }
 
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "逾期5天", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(5), CreatedAt: now.AddDate(0, 0, -10)})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "今日到期", Stage: types.CustomerStageFollowingUp, OwnerID: "s1", LastFollowedAt: days(1), NextFollowAt: today(), CreatedAt: now.AddDate(0, 0, -10)})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "从未跟进", Stage: types.CustomerStageLead, OwnerID: "s2", CreatedAt: now.AddDate(0, 0, -4)})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "昨天刚跟", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(1), CreatedAt: now.AddDate(0, 0, -10)})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "已赢单逾期", Stage: types.CustomerStageWon, OwnerID: "s1", LastFollowedAt: days(9), CreatedAt: now.AddDate(0, 0, -10)})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "已丢单逾期", Stage: types.CustomerStageLost, OwnerID: "s1", LastFollowedAt: days(9), CreatedAt: now.AddDate(0, 0, -10)})
-	seedEnterpriseCustomer(t, db, 2, &types.Customer{Name: "别家逾期", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(9), CreatedAt: now.AddDate(0, 0, -10)})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "逾期5天", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(5),
+		CreatedAt: now.AddDate(0, 0, -10),
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "今日到期", Stage: types.CustomerStageFollowingUp, OwnerID: "s1", LastFollowedAt: days(1),
+		NextFollowAt: today(), CreatedAt: now.AddDate(0, 0, -10),
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "从未跟进", Stage: types.CustomerStageLead, OwnerID: "s2", CreatedAt: now.AddDate(0, 0, -4),
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "昨天刚跟", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(1),
+		CreatedAt: now.AddDate(0, 0, -10),
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "已赢单逾期", Stage: types.CustomerStageWon, OwnerID: "s1", LastFollowedAt: days(9),
+		CreatedAt: now.AddDate(0, 0, -10),
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "已丢单逾期", Stage: types.CustomerStageLost, OwnerID: "s1", LastFollowedAt: days(9),
+		CreatedAt: now.AddDate(0, 0, -10),
+	})
+	seedEnterpriseCustomer(t, db, 2, &types.Customer{
+		Name: "别家逾期", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: days(9),
+		CreatedAt: now.AddDate(0, 0, -10),
+	})
 
 	tool := NewSalesFollowupOverdueTool(db)
 	tool.now = func() time.Time { return now }
@@ -140,14 +160,38 @@ func TestSalesFollowupOverdueTool(t *testing.T) {
 // days_until_expiry and the T-30/T-7/T-1 reminder stage (exact day only).
 func TestContractExpiryScanTool(t *testing.T) {
 	db := enterpriseTestDB(t)
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "十天后到期", Counterparty: "A", EndDate: mustDateOnly(t, "2026-12-19"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "三十天整", Counterparty: "B", EndDate: mustDateOnly(t, "2027-01-08"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "七天整", Counterparty: "C", EndDate: mustDateOnly(t, "2026-12-16"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "明天到期", Counterparty: "D", EndDate: mustDateOnly(t, "2026-12-10"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "已经过期", Counterparty: "E", EndDate: mustDateOnly(t, "2026-12-08"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "已终止", Counterparty: "F", EndDate: mustDateOnly(t, "2026-12-14"), OwnerID: "s1", Status: types.ContractStatusTerminated})
-	seedEnterpriseContract(t, db, 1, &types.Contract{Name: "九十天外", Counterparty: "G", EndDate: mustDateOnly(t, "2027-03-15"), OwnerID: "s1", Status: types.ContractStatusActive})
-	seedEnterpriseContract(t, db, 2, &types.Contract{Name: "别家合同", Counterparty: "H", EndDate: mustDateOnly(t, "2026-12-12"), OwnerID: "s1", Status: types.ContractStatusActive})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "十天后到期", Counterparty: "A", EndDate: mustDateOnly(t, "2026-12-19"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "三十天整", Counterparty: "B", EndDate: mustDateOnly(t, "2027-01-08"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "七天整", Counterparty: "C", EndDate: mustDateOnly(t, "2026-12-16"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "明天到期", Counterparty: "D", EndDate: mustDateOnly(t, "2026-12-10"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "已经过期", Counterparty: "E", EndDate: mustDateOnly(t, "2026-12-08"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "已终止", Counterparty: "F", EndDate: mustDateOnly(t, "2026-12-14"), OwnerID: "s1",
+		Status: types.ContractStatusTerminated,
+	})
+	seedEnterpriseContract(t, db, 1, &types.Contract{
+		Name: "九十天外", Counterparty: "G", EndDate: mustDateOnly(t, "2027-03-15"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
+	seedEnterpriseContract(t, db, 2, &types.Contract{
+		Name: "别家合同", Counterparty: "H", EndDate: mustDateOnly(t, "2026-12-12"), OwnerID: "s1",
+		Status: types.ContractStatusActive,
+	})
 
 	tool := NewContractExpiryScanTool(db)
 	tool.now = func() time.Time { return enterpriseTestNow }
@@ -176,11 +220,26 @@ func TestContractExpiryScanTool(t *testing.T) {
 // overdue count (undone past due date) and the overdue_only filter.
 func TestOnboardingChecklistStatusTool(t *testing.T) {
 	db := enterpriseTestDB(t)
-	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "提交身份证复印件", OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-08")})
-	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "签署劳动合同", OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-11")})
-	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "开通账号", OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-11"), Done: true})
-	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{EmployeeName: "小李", JoinDate: mustDateOnly(t, "2026-12-20"), Item: "提交身份证复印件", OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-17")})
-	seedEnterpriseOnboarding(t, db, 2, &types.OnboardingTask{EmployeeName: "别家员工", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "提交身份证复印件", OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-08")})
+	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{
+		EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "提交身份证复印件",
+		OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-08"),
+	})
+	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{
+		EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "签署劳动合同", OwnerID: "hr",
+		DueDate: mustDateOnly(t, "2026-12-11"),
+	})
+	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{
+		EmployeeName: "小王", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "开通账号", OwnerID: "hr",
+		DueDate: mustDateOnly(t, "2026-12-11"), Done: true,
+	})
+	seedEnterpriseOnboarding(t, db, 1, &types.OnboardingTask{
+		EmployeeName: "小李", JoinDate: mustDateOnly(t, "2026-12-20"), Item: "提交身份证复印件",
+		OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-17"),
+	})
+	seedEnterpriseOnboarding(t, db, 2, &types.OnboardingTask{
+		EmployeeName: "别家员工", JoinDate: mustDateOnly(t, "2026-12-11"), Item: "提交身份证复印件",
+		OwnerID: "hr", DueDate: mustDateOnly(t, "2026-12-08"),
+	})
 
 	tool := NewOnboardingChecklistStatusTool(db)
 	tool.now = func() time.Time { return enterpriseTestNow }
@@ -214,11 +273,22 @@ func TestOnboardingChecklistStatusTool(t *testing.T) {
 func TestSalesPipelineSummaryTool(t *testing.T) {
 	db := enterpriseTestDB(t)
 	amt := func(v float64) *float64 { return &v }
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "A", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(100), CreatedAt: enterpriseTestNow})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "B", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(200), CreatedAt: enterpriseTestNow})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "C", Stage: types.CustomerStageWon, OwnerID: "s1", Amount: amt(500), CreatedAt: enterpriseTestNow})
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "D", Stage: types.CustomerStageLost, OwnerID: "s2", CreatedAt: enterpriseTestNow})
-	seedEnterpriseCustomer(t, db, 2, &types.Customer{Name: "别家", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(9999), CreatedAt: enterpriseTestNow})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "A", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(100), CreatedAt: enterpriseTestNow,
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "B", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(200), CreatedAt: enterpriseTestNow,
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "C", Stage: types.CustomerStageWon, OwnerID: "s1", Amount: amt(500), CreatedAt: enterpriseTestNow,
+	})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "D", Stage: types.CustomerStageLost, OwnerID: "s2", CreatedAt: enterpriseTestNow,
+	})
+	seedEnterpriseCustomer(t, db, 2, &types.Customer{
+		Name: "别家", Stage: types.CustomerStageLead, OwnerID: "s1", Amount: amt(9999),
+		CreatedAt: enterpriseTestNow,
+	})
 
 	tool := NewSalesPipelineSummaryTool(db)
 	tool.now = func() time.Time { return enterpriseTestNow }
@@ -258,7 +328,11 @@ func TestEnterpriseToolsAreReadOnly(t *testing.T) {
 	}
 
 	db := enterpriseTestDB(t)
-	seedEnterpriseCustomer(t, db, 1, &types.Customer{Name: "正常客户", Stage: types.CustomerStageLead, OwnerID: "s1", LastFollowedAt: func() *time.Time { v := enterpriseTestNow.AddDate(0, 0, -5); return &v }(), CreatedAt: enterpriseTestNow.AddDate(0, 0, -10)})
+	seedEnterpriseCustomer(t, db, 1, &types.Customer{
+		Name: "正常客户", Stage: types.CustomerStageLead, OwnerID: "s1",
+		LastFollowedAt: func() *time.Time { v := enterpriseTestNow.AddDate(0, 0, -5); return &v }(),
+		CreatedAt:      enterpriseTestNow.AddDate(0, 0, -10),
+	})
 	tool := NewSalesFollowupOverdueTool(db)
 	tool.now = func() time.Time { return enterpriseTestNow }
 	res, err := tool.Execute(enterpriseCtx(1), json.RawMessage(`{"owner_id": "s1' OR '1'='1"}`))
@@ -281,7 +355,10 @@ func TestEnterpriseDraftRendering(t *testing.T) {
 			{Name: "逾期5天", Stage: "lead", OwnerID: "s1", DaysOverdue: 5},
 		},
 		Contracts: []EnterpriseContractRow{
-			{Name: "三十天整", Counterparty: "B", EndDate: mustDateOnly(t, "2027-01-08"), DaysUntilExpiry: 30, ReminderStage: "T-30"},
+			{
+				Name: "三十天整", Counterparty: "B", EndDate: mustDateOnly(t, "2027-01-08"),
+				DaysUntilExpiry: 30, ReminderStage: "T-30",
+			},
 		},
 		Onboarding: []EnterpriseOnboardingSummary{
 			{EmployeeName: "小王", Total: 3, Done: 1, Pending: 2, Overdue: 1},

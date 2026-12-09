@@ -17,11 +17,14 @@
           :aria-label="t('followUp.create.fields.result')"
           v-model="form.result"
           :placeholder="t('followUp.create.placeholders.result')"
-          :status="has('oneRequired', 'resultTooLong') ? 'error' : 'default'"
+          :status="has('resultRequired', 'resultTooLong') ? 'error' : 'default'"
           :disabled="submitting"
           :autosize="{ minRows: 3, maxRows: 6 }"
           autofocus
         />
+        <p v-if="has('resultRequired')" class="follow-up-create__error" role="alert">
+          {{ t('followUp.create.resultRequired') }}
+        </p>
         <p v-if="has('resultTooLong')" class="follow-up-create__error" role="alert">
           {{ t('followUp.create.resultTooLong', { max: FOLLOW_UP_LIMITS.result }) }}
         </p>
@@ -36,8 +39,12 @@
           format="YYYY-MM-DD HH:mm"
           enable-time-picker
           clearable
+          :status="has('nextFollowAtRequired') ? 'error' : 'default'"
           :disabled="submitting"
         />
+        <p v-if="has('nextFollowAtRequired')" class="follow-up-create__error" role="alert">
+          {{ t('followUp.create.nextFollowAtRequired') }}
+        </p>
       </div>
 
       <div class="follow-up-create__field">
@@ -54,10 +61,6 @@
           {{ t('followUp.create.noteTooLong', { max: FOLLOW_UP_LIMITS.note }) }}
         </p>
       </div>
-
-      <p v-if="has('oneRequired')" class="follow-up-create__error" role="alert">
-        {{ t('followUp.create.oneRequired') }}
-      </p>
 
       <div class="follow-up-create__actions">
         <t-button variant="outline" :disabled="submitting" @click="close">{{ t('common.cancel') }}</t-button>
@@ -85,7 +88,7 @@ export const FOLLOW_UP_LIMITS = {
   note: 2000,
 } as const
 
-type FollowUpFormError = 'oneRequired' | 'resultTooLong' | 'noteTooLong'
+type FollowUpFormError = 'resultRequired' | 'nextFollowAtRequired' | 'resultTooLong' | 'noteTooLong'
 
 const props = defineProps<{
   visible: boolean
@@ -113,12 +116,12 @@ function has(...names: FollowUpFormError[]): boolean {
 }
 
 // Client-side mirror of the server rule (server stays the authority):
-// result or next follow-up date, at least one.
+// result AND next follow-up date are both required; a missing field is
+// named so the salesperson knows exactly what to fill in.
 function validate(): FollowUpFormError[] {
   const found: FollowUpFormError[] = []
-  if (form.result.trim() === '' && form.nextFollowAt.trim() === '') {
-    found.push('oneRequired')
-  }
+  if (form.result.trim() === '') found.push('resultRequired')
+  if (form.nextFollowAt.trim() === '') found.push('nextFollowAtRequired')
   if (form.result.length > FOLLOW_UP_LIMITS.result) found.push('resultTooLong')
   if (form.note.length > FOLLOW_UP_LIMITS.note) found.push('noteTooLong')
   return found
