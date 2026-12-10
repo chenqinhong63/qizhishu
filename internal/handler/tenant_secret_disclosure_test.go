@@ -10,6 +10,7 @@ import (
 
 	"github.com/Tencent/WeKnora/internal/middleware"
 	"github.com/Tencent/WeKnora/internal/types"
+	secutils "github.com/Tencent/WeKnora/internal/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -175,6 +176,17 @@ func TestGetTenantKVViewerAllowedForNonSecretKey(t *testing.T) {
 func TestPutTenantParserConfigAdminPreservesRedactedSecrets(t *testing.T) {
 	tenant := secretTenantFixture()
 	engine := newTenantHandlerTestEngine(t, types.TenantRoleAdmin, tenant)
+
+	// The fixture endpoint below is incidental to this test (it only
+	// verifies that a redacted "***" API key is preserved on update), but
+	// the PUT path runs SSRF validation on it. In sandboxed DNS every
+	// external hostname resolves into the restricted 198.18.0.0/15
+	// benchmarking range, so the validator — correctly — rejects
+	// example.com. Whitelist the fixture host for this test only, as
+	// initialization_model_merge_test.go does for its fixture host; the
+	// production validator is untouched.
+	secutils.SetSSRFWhitelistFromRaw("example.com")
+	t.Cleanup(func() { secutils.SetSSRFWhitelistFromRaw("") })
 
 	body := `{"mineru_api_key":"***","mineru_endpoint":"https://example.com/mineru"}`
 	rec := httptest.NewRecorder()
