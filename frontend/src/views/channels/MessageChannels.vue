@@ -55,10 +55,11 @@ import wechatLogo from '@/assets/img/im/wechat.svg'
 import dingtalkLogo from '@/assets/img/im/dingtalk.svg'
 import feishuLogo from '@/assets/img/im/feishu.svg'
 import qqbotLogo from '@/assets/img/im/qqbot.png'
+import telegramLogo from '@/assets/img/im/telegram.svg'
 
 type IMPlatform = IMChannel['platform']
 
-// The five chat apps this page offers; the panel's create drawer is restricted
+// The six chat apps this page offers; the panel's create drawer is restricted
 // to the same list so users are never shown platforms we do not promote here.
 const PLATFORMS: Array<{ value: IMPlatform; logo: string }> = [
   { value: 'wecom', logo: wecomLogo },
@@ -66,6 +67,7 @@ const PLATFORMS: Array<{ value: IMPlatform; logo: string }> = [
   { value: 'dingtalk', logo: dingtalkLogo },
   { value: 'feishu', logo: feishuLogo },
   { value: 'qqbot', logo: qqbotLogo },
+  { value: 'telegram', logo: telegramLogo },
 ]
 const PLATFORM_VALUES = PLATFORMS.map((p) => p.value)
 

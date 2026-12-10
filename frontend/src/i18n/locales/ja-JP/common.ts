@@ -46,10 +46,10 @@ export default {
   },
   messageChannels: {
     title: 'チャット連携',
-    subtitle: '企知枢を WeCom、個人用 WeChat、DingTalk、Feishu、QQ に接続すると、チャットアプリ内でそのまま回答を受け取れます。',
+    subtitle: '企知枢を WeCom、個人用 WeChat、DingTalk、Feishu、QQ、Telegram に接続すると、チャットアプリ内でそのまま回答を受け取れます。',
     stepsTitle: '3 ステップで接続',
     step1: '下から接続するチャットアプリを選ぶ',
-    step2: '案内に従って操作（どのプラットフォームも QR コードをスキャンするだけ）',
+    step2: '案内に従って操作（QR コードをスキャンするか、画面の手順に従う）',
     step3: '保存後、チャットアプリでボットにメッセージを送って試す',
     quickTitle: '接続するチャットアプリを選択',
     connect: '接続する',
@@ -60,6 +60,7 @@ export default {
       dingtalk: 'DingTalk',
       feishu: 'Feishu',
       qqbot: 'QQ',
+      telegram: 'Telegram',
     },
     hints: {
       wecom: 'WeCom スマートボット：QR コードをスキャンして作成。WeCom 内でそのまま質問できます',
@@ -67,6 +68,7 @@ export default {
       dingtalk: 'DingTalk ボット：QR コードをスキャンして作成。公開アドレス不要',
       feishu: 'Feishu ボット：QR コードをスキャンして作成。公開アドレス不要',
       qqbot: 'QQ ボット：QR コードをスキャンして作成。公開アドレス不要',
+      telegram: 'Telegram ボット：QR コードをスキャンして BotFather を開きボットを作成し、トークンを貼り付けるだけで接続。公開アドレス不要',
     },
   },
   menu: {
