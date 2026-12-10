@@ -108,6 +108,110 @@ func TestParseTelegramMessage_Document(t *testing.T) {
 	}
 }
 
+func TestParseTelegramMessage_ReplyToTextMessage(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 101,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: -9999, Type: "supergroup"},
+		Text:      "this one",
+		ReplyToMessage: &telegramMsg{
+			MessageID: 50,
+			From:      &telegramUser{ID: 1002, FirstName: "Bob"},
+			Chat:      telegramChat{ID: -9999, Type: "supergroup"},
+			Text:      "original question",
+		},
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil {
+		t.Fatal("expected non-nil message")
+	}
+	if incoming.Quote == nil {
+		t.Fatal("expected Quote to be populated from reply_to_message")
+	}
+	if incoming.Quote.MessageID != "50" {
+		t.Errorf("Quote.MessageID = %q, want %q", incoming.Quote.MessageID, "50")
+	}
+	if incoming.Quote.Content != "original question" {
+		t.Errorf("Quote.Content = %q, want %q", incoming.Quote.Content, "original question")
+	}
+	if incoming.Quote.SenderID != "1002" {
+		t.Errorf("Quote.SenderID = %q, want %q", incoming.Quote.SenderID, "1002")
+	}
+	if incoming.Quote.IsBotMessage {
+		t.Error("Quote.IsBotMessage = true, want false for a user message")
+	}
+}
+
+func TestParseTelegramMessage_ReplyToBotMessage(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 102,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Text:      "thanks",
+		ReplyToMessage: &telegramMsg{
+			MessageID: 51,
+			From:      &telegramUser{ID: 2001, FirstName: "Qizhishu", IsBot: true},
+			Chat:      telegramChat{ID: 1001, Type: "private"},
+			Text:      "previous answer",
+		},
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil || incoming.Quote == nil {
+		t.Fatal("expected non-nil message and Quote")
+	}
+	if !incoming.Quote.IsBotMessage {
+		t.Error("Quote.IsBotMessage = false, want true for a bot message")
+	}
+	if incoming.Quote.Content != "previous answer" {
+		t.Errorf("Quote.Content = %q, want %q", incoming.Quote.Content, "previous answer")
+	}
+}
+
+func TestParseTelegramMessage_ReplyToPhoto(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 103,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Text:      "what is in this picture",
+		ReplyToMessage: &telegramMsg{
+			MessageID: 52,
+			From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+			Chat:      telegramChat{ID: 1001, Type: "private"},
+			Photo:     []telegramPhoto{{FileID: "photo-1", FileSize: 100}},
+		},
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil || incoming.Quote == nil {
+		t.Fatal("expected non-nil message and Quote")
+	}
+	if incoming.Quote.NonTextType != "image" {
+		t.Errorf("Quote.NonTextType = %q, want %q", incoming.Quote.NonTextType, "image")
+	}
+	if incoming.Quote.Content != "" {
+		t.Errorf("Quote.Content = %q, want empty for a photo quote", incoming.Quote.Content)
+	}
+}
+
+func TestParseTelegramMessage_NoReplyMeansNoQuote(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 104,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Text:      "hello",
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil {
+		t.Fatal("expected non-nil message")
+	}
+	if incoming.Quote != nil {
+		t.Errorf("Quote = %+v, want nil without reply_to_message", incoming.Quote)
+	}
+}
+
 func TestParseUpdate_NilMessage(t *testing.T) {
 	update := &telegramUpdate{UpdateID: 1, Message: nil}
 	incoming := parseUpdate(update)
@@ -302,5 +406,61 @@ func TestFinalizeStreamReportsAPartItCouldNotSend(t *testing.T) {
 		&im.IncomingMessage{ChatID: "-100"}, streamID, strings.Repeat("x", maxMessageUnits+1))
 	if err == nil {
 		t.Fatal("FinalizeStream reported success with a part unsent")
+	}
+}
+
+func TestSendReplyRepliesToOriginalMessage(t *testing.T) {
+	calls := stubBotAPI(t, nil)
+
+	err := NewWebhookAdapter("token", "").SendReply(context.Background(),
+		&im.IncomingMessage{MessageID: "123", ChatID: "-100"}, &im.ReplyMessage{Content: "answer", IsFinal: true})
+	if err != nil {
+		t.Fatalf("SendReply: %v", err)
+	}
+
+	if len(*calls) != 1 {
+		t.Fatalf("calls = %d, want 1", len(*calls))
+	}
+	if got := (*calls)[0].body["reply_to_message_id"]; got != float64(123) {
+		t.Errorf("reply_to_message_id = %v, want 123", got)
+	}
+}
+
+func TestSendReplyOmitsReplyToWhenNoMessageID(t *testing.T) {
+	calls := stubBotAPI(t, nil)
+
+	err := NewWebhookAdapter("token", "").SendReply(context.Background(),
+		&im.IncomingMessage{ChatID: "-100"}, &im.ReplyMessage{Content: "answer", IsFinal: true})
+	if err != nil {
+		t.Fatalf("SendReply: %v", err)
+	}
+
+	if len(*calls) != 1 {
+		t.Fatalf("calls = %d, want 1", len(*calls))
+	}
+	if _, ok := (*calls)[0].body["reply_to_message_id"]; ok {
+		t.Errorf("reply_to_message_id present without an incoming MessageID: %v", (*calls)[0].body)
+	}
+}
+
+func TestStartStreamRepliesToOriginalMessage(t *testing.T) {
+	calls := stubBotAPI(t, nil)
+
+	streamID, err := NewWebhookAdapter("token", "").StartStream(context.Background(),
+		&im.IncomingMessage{MessageID: "55", ChatID: "-100"})
+	if err != nil {
+		t.Fatalf("StartStream: %v", err)
+	}
+	t.Cleanup(func() {
+		streamsMu.Lock()
+		delete(streams, streamID)
+		streamsMu.Unlock()
+	})
+
+	if len(*calls) != 1 {
+		t.Fatalf("calls = %d, want 1", len(*calls))
+	}
+	if got := (*calls)[0].body["reply_to_message_id"]; got != float64(55) {
+		t.Errorf("reply_to_message_id = %v, want 55", got)
 	}
 }
