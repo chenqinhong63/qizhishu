@@ -85,6 +85,15 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	// Reject an empty Telegram bot_token up front, before any service call,
+	// so a bad request fails fast with 400 instead of surfacing later as a
+	// runtime long-polling error.
+	if req.Platform == "telegram" {
+		if err := im.ValidateTelegramCredentials(req.Credentials); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+	}
 
 	channel := &im.IMChannel{
 		TenantID:    tenantID,
@@ -135,6 +144,10 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 		logger.Errorf(c.Request.Context(), "[IM] Create channel failed: %v", err)
 		if strings.HasPrefix(err.Error(), "duplicate_bot:") {
 			c.JSON(http.StatusConflict, gin.H{"error": strings.TrimPrefix(err.Error(), "duplicate_bot: ")})
+			return
+		}
+		if errors.Is(err, im.ErrTelegramBotTokenRequired) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create channel"})
@@ -267,6 +280,15 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 	if req.Credentials != nil {
 		channel.Credentials = req.Credentials
 	}
+	// The merged credentials are the effective ones: a partial update that
+	// does not touch credentials keeps the stored token, and only an
+	// effectively empty token is rejected here.
+	if channel.Platform == "telegram" {
+		if err := im.ValidateTelegramCredentials(channel.Credentials); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+	}
 	if req.Enabled != nil {
 		channel.Enabled = *req.Enabled
 	}
@@ -285,6 +307,10 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 		logger.Errorf(c.Request.Context(), "[IM] Update channel failed: %v", err)
 		if strings.HasPrefix(err.Error(), "duplicate_bot:") {
 			c.JSON(http.StatusConflict, gin.H{"error": strings.TrimPrefix(err.Error(), "duplicate_bot: ")})
+			return
+		}
+		if errors.Is(err, im.ErrTelegramBotTokenRequired) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update channel"})
