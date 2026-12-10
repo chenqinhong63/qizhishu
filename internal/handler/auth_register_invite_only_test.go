@@ -68,10 +68,13 @@ func doRegister(t *testing.T, r *gin.Engine, body any) *httptest.ResponseRecorde
 
 // validRegisterBody returns a payload that passes parameter validation, so
 // each test is exercising the gate logic and not the body parser.
+// The email must be a QQ mailbox: registration rejects non-QQ mail
+// ("仅支持 QQ 邮箱注册", internal/handler/auth.go), so a fixture with
+// alice@example.com fails before reaching the gate under test.
 func validRegisterBody() map[string]string {
 	return map[string]string{
 		"username": "alice",
-		"email":    "alice@example.com",
+		"email":    "alice@qq.com",
 		"password": "supersecret1",
 	}
 }
