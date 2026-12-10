@@ -335,6 +335,9 @@ func RegisterIMChannelRoutes(r *gin.RouterGroup, imHandler *handler.IMHandler, g
 		channels.PUT("/:id", g.Admin(), imHandler.UpdateIMChannel)
 		channels.DELETE("/:id", g.Admin(), imHandler.DeleteIMChannel)
 		channels.POST("/:id/toggle", g.Admin(), imHandler.ToggleIMChannel)
+		// Telegram token validation (no channel is created) — Admin+ like the
+		// other credential-handling channel operations.
+		channels.POST("/telegram/validate", g.Admin(), imHandler.ValidateTelegramBotToken)
 	}
 
 	// WeChat QR code login (requires authentication) — Admin+: a successful
