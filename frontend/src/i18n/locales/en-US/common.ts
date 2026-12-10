@@ -46,10 +46,10 @@ export default {
   },
   messageChannels: {
     title: 'Chat channels',
-    subtitle: 'Connect 企知枢 to WeCom, personal WeChat, DingTalk, Feishu and QQ so your team gets answers right inside the chat app.',
+    subtitle: 'Connect 企知枢 to WeCom, personal WeChat, DingTalk, Feishu, QQ and Telegram so your team gets answers right inside the chat app.',
     stepsTitle: 'Three steps',
     step1: 'Pick a chat app below',
-    step2: 'Follow the prompts: every platform can be connected by scanning a QR code',
+    step2: 'Follow the prompts (scan a QR code or follow the on-screen guide)',
     step3: 'Save, then send the bot a message in the chat app to try it',
     quickTitle: 'Choose a chat app to connect',
     connect: 'Connect',
@@ -60,6 +60,7 @@ export default {
       dingtalk: 'DingTalk',
       feishu: 'Feishu',
       qqbot: 'QQ',
+      telegram: 'Telegram',
     },
     hints: {
       wecom: 'WeCom smart bot: scan a QR code to create it; colleagues ask directly inside WeCom',
@@ -67,6 +68,7 @@ export default {
       dingtalk: 'DingTalk bot: scan a QR code to create it; no public address needed',
       feishu: 'Feishu bot: scan a QR code to create it; no public address needed',
       qqbot: 'QQ bot: scan a QR code to create it; no public address needed',
+      telegram: 'Telegram bot: scan a QR code to open BotFather and create the bot, then paste the token to connect; no public address needed',
     },
   },
   menu: {

@@ -637,10 +637,10 @@ export default {
   },
   messageChannels: {
     title: '消息渠道',
-    subtitle: '把企知枢接到企业微信、个人微信、钉钉、飞书、QQ，同事在聊天软件里发一句话就能得到回答。',
+    subtitle: '把企知枢接到企业微信、个人微信、钉钉、飞书、QQ、Telegram，同事在聊天软件里发一句话就能得到回答。',
     stepsTitle: '三步接入',
     step1: '点下面要接入的聊天软件',
-    step2: '按提示操作（每个平台都只需扫码）',
+    step2: '按提示操作（扫码或按引导完成）',
     step3: '保存后，在聊天软件里给机器人发一句话试试',
     quickTitle: '选择要接入的聊天软件',
     connect: '去接入',
@@ -651,6 +651,7 @@ export default {
       dingtalk: '钉钉',
       feishu: '飞书',
       qqbot: 'QQ',
+      telegram: 'Telegram',
     },
     hints: {
       wecom: '企业微信智能机器人，扫码即可创建，同事在企业微信里直接提问',
@@ -658,6 +659,7 @@ export default {
       dingtalk: '钉钉机器人，扫码即可创建，不需要公网地址',
       feishu: '飞书机器人，扫码即可创建，不需要公网地址',
       qqbot: 'QQ 机器人，扫码即可创建，不需要公网地址',
+      telegram: 'Telegram 机器人，扫码打开 BotFather 建 Bot，粘贴 Token 即可接上，不需要公网地址',
     },
   },
   menu: {

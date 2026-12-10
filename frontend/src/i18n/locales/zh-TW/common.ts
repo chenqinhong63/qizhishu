@@ -637,10 +637,10 @@ export default {
   },
   messageChannels: {
     title: '訊息渠道',
-    subtitle: '把企知枢接到企業微信、個人微信、釘釘、飛書、QQ，同事在聊天軟體裡發一句話就能得到回答。',
+    subtitle: '把企知枢接到企業微信、個人微信、釘釘、飛書、QQ、Telegram，同事在聊天軟體裡發一句話就能得到回答。',
     stepsTitle: '三步接入',
     step1: '點下面要接入的聊天軟體',
-    step2: '依提示操作（每個平台都只需掃碼）',
+    step2: '依提示操作（掃碼或依引導完成）',
     step3: '儲存後，在聊天軟體裡給機器人發一句話試試',
     quickTitle: '選擇要接入的聊天軟體',
     connect: '去接入',
@@ -651,6 +651,7 @@ export default {
       dingtalk: '釘釘',
       feishu: '飛書',
       qqbot: 'QQ',
+      telegram: 'Telegram',
     },
     hints: {
       wecom: '企業微信智慧機器人，掃碼即可建立，同事在企業微信裡直接提問',
@@ -658,6 +659,7 @@ export default {
       dingtalk: '釘釘機器人，掃碼即可建立，不需要公網位址',
       feishu: '飛書機器人，掃碼即可建立，不需要公網位址',
       qqbot: 'QQ 機器人，掃碼即可建立，不需要公網位址',
+      telegram: 'Telegram 機器人，掃碼開啟 BotFather 建立 Bot，貼上 Token 即可接上，不需要公網位址',
     },
   },
   menu: {
