@@ -86,10 +86,12 @@ type telegramMsg struct {
 	Text            string          `json:"text"`
 	Document        *telegramDoc    `json:"document"`
 	Photo           []telegramPhoto `json:"photo"`
+	ReplyToMessage  *telegramMsg    `json:"reply_to_message"`
 }
 
 type telegramUser struct {
 	ID        int64  `json:"id"`
+	IsBot     bool   `json:"is_bot"`
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
 	Username  string `json:"username"`
@@ -203,7 +205,40 @@ func parseTelegramMessage(msg *telegramMsg) *im.IncomingMessage {
 		incoming.FileSize = int64(largest.FileSize)
 	}
 
+	// Quoted (replied-to) message: feed it to the QA pipeline as context,
+	// mirroring the WeCom adapter's buildQuotedMessage.
+	if msg.ReplyToMessage != nil {
+		incoming.Quote = buildQuotedMessage(msg.ReplyToMessage)
+	}
+
 	return incoming
+}
+
+// buildQuotedMessage constructs a QuotedMessage from a replied-to Telegram
+// message. Returns nil only if the quoted message itself is nil. For
+// non-text quotes (photo, document), Content is empty and NonTextType is set
+// so downstream generates an LLM instruction instead of a placeholder.
+func buildQuotedMessage(quoted *telegramMsg) *im.QuotedMessage {
+	if quoted == nil {
+		return nil
+	}
+	result := &im.QuotedMessage{
+		MessageID: fmt.Sprintf("%d", quoted.MessageID),
+		Content:   quoted.Text,
+	}
+	if quoted.From != nil {
+		result.SenderID = fmt.Sprintf("%d", quoted.From.ID)
+		result.IsBotMessage = quoted.From.IsBot
+	}
+	if result.Content == "" {
+		switch {
+		case len(quoted.Photo) > 0:
+			result.NonTextType = "image"
+		case quoted.Document != nil:
+			result.NonTextType = "file"
+		}
+	}
+	return result
 }
 
 // resolveChatID returns ChatID if set, otherwise falls back to UserID (for direct messages).
@@ -217,11 +252,10 @@ func resolveChatID(incoming *im.IncomingMessage) string {
 // ── Send reply ──
 
 func (a *Adapter) SendReply(ctx context.Context, incoming *im.IncomingMessage, reply *im.ReplyMessage) error {
-	chatID := resolveChatID(incoming)
 	text := im.FormatIMDisplayContent(reply.Content, im.StreamDisplayFinal)
 
 	for _, part := range splitMessageText(text) {
-		if err := a.sendMessage(ctx, chatID, incoming.ThreadID, part); err != nil {
+		if err := a.sendMessage(ctx, incoming, part); err != nil {
 			return err
 		}
 	}
@@ -259,19 +293,31 @@ func splitMessageText(text string) []string {
 	}
 }
 
+// addReplyTo sets reply_to_message_id so a reply quotes the message being
+// answered. Skipped when the incoming message has no numeric ID.
+func addReplyTo(body map[string]interface{}, incoming *im.IncomingMessage) {
+	if incoming == nil {
+		return
+	}
+	if id, err := strconv.Atoi(incoming.MessageID); err == nil {
+		body["reply_to_message_id"] = id
+	}
+}
+
 // sendMessage sends one message. A part of a split answer can end inside a
 // Markdown entity, which Telegram rejects, so it is retried as plain text.
-func (a *Adapter) sendMessage(ctx context.Context, chatID, threadID, text string) error {
+func (a *Adapter) sendMessage(ctx context.Context, incoming *im.IncomingMessage, text string) error {
 	body := map[string]interface{}{
-		"chat_id":    chatID,
+		"chat_id":    resolveChatID(incoming),
 		"text":       text,
 		"parse_mode": "Markdown",
 	}
-	if threadID != "" {
-		if tid, err := strconv.Atoi(threadID); err == nil {
+	if incoming.ThreadID != "" {
+		if tid, err := strconv.Atoi(incoming.ThreadID); err == nil {
 			body["message_thread_id"] = tid
 		}
 	}
+	addReplyTo(body, incoming)
 	err := a.callAPI(ctx, "sendMessage", body)
 	if err != nil {
 		logger.Warnf(ctx, "[Telegram] Markdown send failed, retrying plain: %v", err)
@@ -413,6 +459,7 @@ func (a *Adapter) StartStream(ctx context.Context, incoming *im.IncomingMessage)
 			body["message_thread_id"] = tid
 		}
 	}
+	addReplyTo(body, incoming)
 	var sentMsg struct {
 		MessageID int `json:"message_id"`
 	}
@@ -495,7 +542,7 @@ func (a *Adapter) FinalizeStream(ctx context.Context, incoming *im.IncomingMessa
 		if strings.TrimSpace(part) == "" {
 			continue // Telegram rejects a message with no text
 		}
-		if err := a.sendMessage(ctx, chatID, incoming.ThreadID, part); err != nil {
+		if err := a.sendMessage(ctx, incoming, part); err != nil {
 			return fmt.Errorf("telegram finalize stream: %w", err)
 		}
 	}
