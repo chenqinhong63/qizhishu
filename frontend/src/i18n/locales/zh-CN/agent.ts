@@ -777,7 +777,7 @@ export default {
     },
     im: {
       title: '消息渠道',
-      description: '把助手接到企业微信、飞书、微信、QQ 等常用聊天工具里，同事可以直接在那里提问。',
+      description: '把助手接到企业微信、飞书、微信、QQ、Telegram 等常用聊天工具里，同事可以直接在那里提问。',
       feishu: '飞书',
       lark: 'Lark（飞书国际版）',
       slack: 'Slack',
