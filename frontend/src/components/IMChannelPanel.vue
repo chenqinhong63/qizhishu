@@ -421,6 +421,21 @@
 
             <!-- Telegram credentials -->
             <template v-if="formData.platform === 'telegram'">
+              <!-- BotFather guide (new channels only): Telegram has no
+                   scan-to-create-bot API, so the QR code only opens
+                   BotFather; the token is pasted back and verified below. -->
+              <div v-if="!editingChannel" class="telegram-guide">
+                <p class="telegram-guide__title">{{ $t('agentEditor.im.telegramGuideTitle') }}</p>
+                <p class="form-desc">{{ $t('agentEditor.im.telegramGuideIntro') }}</p>
+                <div v-if="telegramQrImgUrl" class="qr-container">
+                  <img :src="telegramQrImgUrl" alt="BotFather" class="qr-image" />
+                </div>
+                <ol class="telegram-guide__steps">
+                  <li>{{ $t('agentEditor.im.telegramGuideStep1') }}</li>
+                  <li>{{ $t('agentEditor.im.telegramGuideStep2') }}</li>
+                  <li>{{ $t('agentEditor.im.telegramGuideStep3') }}</li>
+                </ol>
+              </div>
               <div class="platform-link-hint">
                 <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t('agentEditor.im.telegramConsole') }}
@@ -431,6 +446,16 @@
               <div class="form-item">
                 <label class="form-label">Bot Token</label>
                 <t-input v-model="formData.credentials.bot_token" type="password" placeholder="123456789:AABBccdd..." />
+              </div>
+              <div class="form-item telegram-validate">
+                <t-button size="small" theme="primary" :loading="telegramValidating"
+                  :disabled="!telegramBotToken || telegramValidating" @click="validateTelegramToken">
+                  {{ $t('agentEditor.im.telegramValidate') }}
+                </t-button>
+                <p v-if="telegramValidatedUsername" class="telegram-validated">
+                  {{ $t('agentEditor.im.telegramValidated', { username: telegramValidatedUsername }) }}
+                </p>
+                <p v-if="telegramValidateError" class="telegram-validate-error">{{ telegramValidateError }}</p>
               </div>
               <template v-if="formData.mode === 'webhook'">
                 <div class="form-item">
@@ -649,6 +674,7 @@ import {
   getWeChatQRCode, pollWeChatQRCodeStatus, listAllIMChannels,
   startFeishuRegistration, pollFeishuRegistration, startDingTalkRegistration, pollDingTalkRegistration,
   startWeComRegistration, pollWeComRegistration, startQQBotRegistration, pollQQBotRegistration,
+  validateTelegramToken as validateTelegramTokenApi,
   type IMChannelOverview, type CustomAgent,
 } from '@/api/agent';
 import { useChatResourcesStore } from '@/stores/chatResources';
@@ -658,6 +684,7 @@ import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue';
 import { useScanRegistration, ScanFatalError } from '@/components/imScanRegistration';
 import { renderQrDataUrl } from '@/utils/qrImage';
+import { TELEGRAM_BOTFATHER_URL } from './telegramGuide';
 import wecomLogo from '@/assets/img/im/wecom.svg';
 import feishuLogo from '@/assets/img/im/feishu.svg';
 import larkLogo from '@/assets/img/im/lark.svg';
@@ -1011,6 +1038,67 @@ async function copyScanLink() {
   await copyWithToast(scanFlow.qrContent.value, t('agentEditor.im.scanLinkCopied'));
 }
 
+// ---- Telegram: BotFather guide + token validation (TASK-B5, G4) ----
+// Telegram has no scan-to-create-bot API (unlike feishu/dingtalk/wecom/
+// qqbot, which use ScanPlatform + backend registration). The guide QR
+// code only opens BotFather; the pasted token is verified via getMe.
+const telegramQrImgUrl = ref('');
+const telegramValidating = ref(false);
+const telegramValidatedUsername = ref('');
+const telegramValidateError = ref('');
+
+const telegramBotToken = computed(() =>
+  String(formData.value.credentials.bot_token || '').trim(),
+);
+
+async function ensureTelegramQr() {
+  if (telegramQrImgUrl.value) return;
+  try {
+    telegramQrImgUrl.value = await renderQrDataUrl(TELEGRAM_BOTFATHER_URL);
+  } catch {
+    telegramQrImgUrl.value = '';
+  }
+}
+
+function resetTelegramValidation() {
+  telegramValidating.value = false;
+  telegramValidatedUsername.value = '';
+  telegramValidateError.value = '';
+}
+
+async function validateTelegramToken() {
+  const token = telegramBotToken.value;
+  if (!token) {
+    MessagePlugin.warning(t('agentEditor.im.telegramTokenRequired'));
+    return;
+  }
+  telegramValidating.value = true;
+  telegramValidateError.value = '';
+  telegramValidatedUsername.value = '';
+  try {
+    const res = await validateTelegramTokenApi(token);
+    // The user may have switched platform or edited the token while the
+    // request was in flight; a stale result must not be shown.
+    if (formData.value.platform !== 'telegram' || telegramBotToken.value !== token) return;
+    if (res.data?.valid && res.data?.username) {
+      telegramValidatedUsername.value = res.data.username;
+    } else {
+      telegramValidateError.value = t('agentEditor.im.telegramValidateFailed');
+    }
+  } catch (e: any) {
+    if (formData.value.platform !== 'telegram' || telegramBotToken.value !== token) return;
+    telegramValidateError.value = e?.message || t('agentEditor.im.telegramValidateFailed');
+  } finally {
+    telegramValidating.value = false;
+  }
+}
+
+// A changed token invalidates the previous validation result.
+watch(telegramBotToken, () => {
+  telegramValidatedUsername.value = '';
+  telegramValidateError.value = '';
+});
+
 
 function onPlatformChange(val: string | number | boolean) {
   if (editingChannel.value) return;
@@ -1041,6 +1129,8 @@ function onPlatformChange(val: string | number | boolean) {
   if (!channelNameTouched.value) {
     formData.value.name = defaultChannelName(String(val));
   }
+  resetTelegramValidation();
+  if (val === 'telegram') void ensureTelegramQr();
 }
 
 function normalizeYunzhijiaCredentials() {
@@ -1219,6 +1309,8 @@ function resetForm() {
   wechatQRImgUrl.value = '';
   wechatQRCode.value = '';
   wechatQRStatus.value = '';
+  resetTelegramValidation();
+  telegramQrImgUrl.value = '';
   formData.value = {
     target_agent_id: filterAgentId.value || '',
     platform: 'wecom',
@@ -1238,6 +1330,12 @@ async function handleSave() {
     // For WeChat, validate that credentials are bound
     if (formData.value.platform === 'wechat' && !formData.value.credentials.bot_token) {
       MessagePlugin.warning(t('agentEditor.im.wechatScanBind'));
+      return;
+    }
+    // For Telegram, the bot token is required (G4): without it the
+    // channel can be created but long polling retries forever.
+    if (formData.value.platform === 'telegram' && !telegramBotToken.value) {
+      MessagePlugin.warning(t('agentEditor.im.telegramTokenRequired'));
       return;
     }
     // For Feishu / DingTalk created by scanning, the bot must have been created first
@@ -1695,6 +1793,49 @@ onUnmounted(() => {
   font-size: var(--app-text-md);
   color: var(--td-text-color-secondary);
   text-align: center;
+}
+
+// Telegram BotFather guide (TASK-B5): QR code only opens BotFather,
+// the token is pasted back and verified below.
+.telegram-guide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 4px;
+
+  .telegram-guide__title {
+    margin: 0;
+    color: var(--td-text-color-primary);
+    font-size: var(--app-text-md);
+    font-weight: 600;
+  }
+
+  .form-desc {
+    margin: 0;
+    text-align: center;
+  }
+
+  .telegram-guide__steps {
+    margin: 0;
+    padding-left: 1.4em;
+    color: var(--td-text-color-secondary);
+    font-size: var(--app-text-base);
+    line-height: 1.8;
+    align-self: stretch;
+  }
+}
+
+.telegram-validated {
+  margin: 8px 0 0;
+  color: var(--td-success-color);
+  font-size: var(--app-text-sm);
+}
+
+.telegram-validate-error {
+  margin: 8px 0 0;
+  color: var(--td-error-color);
+  font-size: var(--app-text-sm);
 }
 </style>
 

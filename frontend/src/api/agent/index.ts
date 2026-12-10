@@ -519,3 +519,20 @@ export function pollQQBotRegistration(deviceCode: string) {
     { device_code: deviceCode },
   );
 }
+
+// ===== Telegram Bot Token validation =====
+// Telegram has no scan-to-create-bot API, so the guide (IMChannelPanel)
+// shows a QR code for BotFather and the pasted token is verified here
+// via the backend, which calls Telegram getMe. Implemented by the backend
+// agent in parallel; this is the agreed contract, do not change it here.
+export interface TelegramValidation {
+  valid: boolean;
+  username: string;
+  first_name: string;
+}
+
+export function validateTelegramToken(botToken: string) {
+  return post<{ success: boolean; data: TelegramValidation }>('/api/v1/im-channels/telegram/validate', {
+    bot_token: botToken,
+  });
+}
