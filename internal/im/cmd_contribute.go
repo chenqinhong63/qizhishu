@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"strings"
-	"unicode"
 
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -37,19 +35,9 @@ func imContributorID(platform Platform, userID string) string {
 	return "im-" + hex.EncodeToString(sum[:])[:32]
 }
 
-// commandBody returns the text after the command token, keeping its line
-// breaks (the registry splits arguments on any whitespace).
-func commandBody(content string) string {
-	content = strings.TrimPrefix(strings.TrimSpace(content), "/")
-	idx := strings.IndexFunc(content, unicode.IsSpace)
-	if idx < 0 {
-		return ""
-	}
-	return strings.TrimSpace(content[idx:])
-}
-
 // contributionContext carries the pseudo identity of the chat account into the
-// service. The role is the lowest one: submitting needs nothing more.
+// service. The role is the lowest one: it is only ever used to list that
+// same person's own submissions.
 func contributionContext(ctx context.Context, cmdCtx *CommandContext) (context.Context, bool) {
 	msg := cmdCtx.Incoming
 	if msg == nil || msg.UserID == "" || cmdCtx.TenantID == 0 || !contributionPlatforms[msg.Platform] {
@@ -77,41 +65,19 @@ func newContributeCommand(service interfaces.ContributionService) *ContributeCom
 
 func (c *ContributeCommand) Name() string { return contributeCommandName }
 func (c *ContributeCommand) Description() string {
-	return "把一段内容提交给管理员审核，通过后收入知识库：/投稿 内容"
+	return "投稿现仅限管理员在网站提交，聊天软件里不能投稿。"
 }
 
+// ContributeCommand implements /投稿 <content>. Chat accounts carry no
+// workspace role, so the command cannot verify the sender is an
+// administrator: every attempt is refused with a pointer to the website,
+// where the Admin+ route guard enforces the rule.
 func (c *ContributeCommand) Execute(ctx context.Context, cmdCtx *CommandContext, _ []string) (*CommandResult, error) {
-	ctx, ok := contributionContext(ctx, cmdCtx)
+	_, ok := contributionContext(ctx, cmdCtx)
 	if !ok {
 		return &CommandResult{Content: contributeUnsupported}, nil
 	}
-	body := commandBody(cmdCtx.Incoming.Content)
-	if body == "" {
-		return &CommandResult{Content: "用法：/投稿 要提交的内容\n内容会先交给管理员审核，通过后才会收入知识库。"}, nil
-	}
-
-	msg := cmdCtx.Incoming
-	name := strings.TrimSpace(msg.UserName)
-	if name == "" {
-		name = msg.UserID
-	}
-	_, err := c.service.Submit(ctx, &types.SubmitContributionRequest{
-		Content:       body,
-		SubmitterName: fmt.Sprintf("%s (%s)", name, msg.Platform),
-	})
-	switch {
-	case err == nil:
-		return &CommandResult{Content: "✅ 已提交，等待管理员审核。发送「/我的投稿」可以查看进度。"}, nil
-	case errors.Is(err, types.ErrContributionDisabled):
-		return &CommandResult{Content: "管理员还没有开启投稿。"}, nil
-	case errors.Is(err, types.ErrContributionTooManyPending):
-		return &CommandResult{Content: "你有太多投稿在等待审核，请等管理员处理后再提交。"}, nil
-	case errors.Is(err, types.ErrContributionDuplicate):
-		return &CommandResult{Content: "这段内容你已经提交过，正在等待审核。"}, nil
-	case errors.Is(err, types.ErrContributionInvalidInput):
-		return &CommandResult{Content: "内容不符合要求（不能为空，也不能过长）。"}, nil
-	}
-	return nil, err
+	return &CommandResult{Content: "投稿现仅限管理员在网站提交，请到网站里提交。"}, nil
 }
 
 // MineCommand implements /我的投稿: the sender's latest submissions and their

@@ -1125,7 +1125,7 @@ onMounted(async () => {
         ensureSessionInSidebar(initialChatId);
         await syncActiveBucketFromChat(initialChatId);
     }
-    if (authStore.hasRole('admin')) void usemenuStore.refreshPendingContributions();
+    if (authStore.hasRole('owner')) void usemenuStore.refreshPendingContributions();
     // 若组织列表未加载则拉取一次，用于侧栏「待审批」角标
     if (deploymentCapabilities.isSupported('organizations') && orgStore.organizations.length === 0) {
         orgStore.fetchOrganizations();

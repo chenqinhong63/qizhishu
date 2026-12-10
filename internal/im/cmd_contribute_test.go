@@ -2,7 +2,6 @@ package im
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 
@@ -48,7 +47,7 @@ func contributeCtx(platform Platform, content string) *CommandContext {
 	}
 }
 
-func TestContributeCommandFilesUnderPseudoIdentity(t *testing.T) {
+func TestContributeCommandRefusesChatSubmissions(t *testing.T) {
 	svc := &fakeContributionService{}
 	cmd := newContributeCommand(svc)
 
@@ -56,20 +55,11 @@ func TestContributeCommandFilesUnderPseudoIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
-	if !strings.Contains(res.Content, "已提交") {
-		t.Fatalf("reply = %q, want a confirmation", res.Content)
+	if !strings.Contains(res.Content, "仅限管理员") {
+		t.Fatalf("reply = %q, want the admin-only refusal", res.Content)
 	}
-	if svc.submitted.Content != "第一行\n第二行  带空格" {
-		t.Fatalf("content = %q, line breaks and spaces must survive", svc.submitted.Content)
-	}
-	if svc.caller.TenantID != 7 || svc.caller.Role != types.TenantRoleEmployee {
-		t.Fatalf("caller = %+v, want tenant 7 with the employee role", svc.caller)
-	}
-	if want := imContributorID(PlatformWeCom, "zhangsan"); svc.caller.UserID != want {
-		t.Fatalf("submitter = %q, want %q", svc.caller.UserID, want)
-	}
-	if !strings.Contains(svc.submitted.SubmitterName, "张三") || !strings.Contains(svc.submitted.SubmitterName, "wecom") {
-		t.Fatalf("submitter name = %q, want the display name and the platform", svc.submitted.SubmitterName)
+	if svc.submitCalls != 0 {
+		t.Fatalf("service was called %d times, want 0: chat accounts carry no workspace role", svc.submitCalls)
 	}
 }
 
@@ -82,38 +72,11 @@ func TestContributeCommandRefusesUnstablePlatformsAndEmptyBodies(t *testing.T) {
 		t.Fatalf("telegram: res=%v err=%v, want the unsupported notice", res, err)
 	}
 	res, err = cmd.Execute(context.Background(), contributeCtx(PlatformFeishu, "/投稿"), nil)
-	if err != nil || !strings.Contains(res.Content, "用法") {
-		t.Fatalf("empty body: res=%v err=%v, want the usage text", res, err)
+	if err != nil || !strings.Contains(res.Content, "仅限管理员") {
+		t.Fatalf("empty body: res=%v err=%v, want the admin-only refusal", res, err)
 	}
 	if svc.submitCalls != 0 {
 		t.Fatalf("service was called %d times, want 0", svc.submitCalls)
-	}
-}
-
-func TestContributeCommandExplainsRefusals(t *testing.T) {
-	cases := map[string]struct {
-		err  error
-		want string
-	}{
-		"disabled":  {types.ErrContributionDisabled, "还没有开启"},
-		"too many":  {types.ErrContributionTooManyPending, "太多"},
-		"duplicate": {types.ErrContributionDuplicate, "已经提交过"},
-		"invalid":   {types.ErrContributionInvalidInput, "不符合要求"},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			cmd := newContributeCommand(&fakeContributionService{submitErr: tc.err})
-			res, err := cmd.Execute(context.Background(), contributeCtx(PlatformFeishu, "/投稿 内容"), nil)
-			if err != nil || !strings.Contains(res.Content, tc.want) {
-				t.Fatalf("res=%v err=%v, want %q", res, err, tc.want)
-			}
-		})
-	}
-
-	boom := errors.New("db down")
-	cmd := newContributeCommand(&fakeContributionService{submitErr: boom})
-	if _, err := cmd.Execute(context.Background(), contributeCtx(PlatformFeishu, "/投稿 内容"), nil); !errors.Is(err, boom) {
-		t.Fatalf("infrastructure error = %v, want it returned", err)
 	}
 }
 

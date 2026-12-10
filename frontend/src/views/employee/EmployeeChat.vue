@@ -27,7 +27,7 @@
       </div>
 
       <div class="employee-side__footer">
-        <t-button v-if="contributionEnabled" block variant="outline" @click="mineVisible = true">
+        <t-button v-if="canContribute" block variant="outline" @click="mineVisible = true">
           <template #icon><t-icon name="root-list" /></template>
           {{ $t('contribution.mine.title') }}
         </t-button>
@@ -58,7 +58,7 @@
           <t-button variant="text" shape="square" :title="$t('employee.newChat')" @click="startNewChat">
             <template #icon><t-icon name="add" /></template>
           </t-button>
-          <t-button v-if="contributionEnabled" variant="text" shape="square" :title="$t('contribution.mine.title')" @click="mineVisible = true">
+          <t-button v-if="canContribute" variant="text" shape="square" :title="$t('contribution.mine.title')" @click="mineVisible = true">
             <template #icon><t-icon name="root-list" /></template>
           </t-button>
           <t-button variant="text" shape="square" :title="$t('auth.logout')" @click="logout">
@@ -95,7 +95,7 @@
               <EmployeeBotMessage
                 v-else-if="message.role === 'assistant' && shouldRenderAssistantMessage(message)"
                 :session="message as any"
-                :contributable="contributionEnabled"
+                :contributable="canContribute"
                 @contribute="(text: string) => openContribute(text, message)"
               />
             </div>
@@ -167,6 +167,9 @@ const sessions = ref<Array<{ id: string; title: string }>>([])
 
 const contributionEnabled = ref(false)
 const contributionMaxLength = ref(20000)
+// Only administrators may propose content (the backend enforces it too);
+// employees keep the read-only config so this hides the entry for them.
+const canContribute = computed(() => contributionEnabled.value && authStore.hasRole('admin'))
 const contributeVisible = ref(false)
 const contributeContent = ref('')
 const contributeMessageId = ref('')

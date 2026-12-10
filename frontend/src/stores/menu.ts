@@ -97,7 +97,7 @@ export const useMenuStore = defineStore('menuStore', () => {
         return false
       }
       // Reviewing employee submissions is an administrator task.
-      if (item.path === 'contributions' && !authStore.hasRole('admin')) {
+      if (item.path === 'contributions' && !authStore.hasRole('owner')) {
         return false
       }
       if (!deploymentCapabilities.isSupported(item.requiredCapability)) {

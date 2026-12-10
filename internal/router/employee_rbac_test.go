@@ -39,12 +39,11 @@ var employeeOpenRoutes = []string{
 	"POST /api/v1/knowledge-chat/:session_id",
 	"POST /api/v1/agent-chat/:session_id",
 	"GET /api/v1/messages/:session_id/load",
-	// Proposing content for review. Approving, listing everyone's and
-	// choosing the target knowledge base stay Admin+.
+	// Proposing content for review is Admin+ now, and only the tenant
+	// owner reviews: employees keep the read-only config so the chat
+	// shell can hide the entry. Approving, listing everyone's and
+	// choosing the target knowledge base are Owner+.
 	"GET /api/v1/contributions/config",
-	"POST /api/v1/contributions",
-	"GET /api/v1/contributions/mine",
-	"POST /api/v1/contributions/:id/withdraw",
 	// Agents opened to employees.
 	"GET /api/v1/employee/agents",
 	// Self-service routes that carry no role guard by design: they only
