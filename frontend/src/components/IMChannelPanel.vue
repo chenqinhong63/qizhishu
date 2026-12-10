@@ -459,9 +459,9 @@
               </div>
               <template v-if="formData.mode === 'webhook'">
                 <div class="form-item">
-                  <label class="form-label">Secret Token</label>
+                  <label class="form-label" :class="{ required: formData.mode === 'webhook' }">Secret Token</label>
                   <t-input v-model="formData.credentials.secret_token" type="password"
-                    placeholder="Secret Token (optional)" />
+                    placeholder="Secret Token (required)" />
                 </div>
               </template>
             </template>
@@ -1046,6 +1046,10 @@ const telegramQrImgUrl = ref('');
 const telegramValidating = ref(false);
 const telegramValidatedUsername = ref('');
 const telegramValidateError = ref('');
+// Token the channel had when the edit drawer was opened ('' for new
+// channels). S1 gate: editing only requires re-validation when the token
+// was actually changed; a token that was never edited keeps working.
+const telegramOriginalToken = ref('');
 
 const telegramBotToken = computed(() =>
   String(formData.value.credentials.bot_token || '').trim(),
@@ -1064,6 +1068,7 @@ function resetTelegramValidation() {
   telegramValidating.value = false;
   telegramValidatedUsername.value = '';
   telegramValidateError.value = '';
+  telegramOriginalToken.value = '';
 }
 
 async function validateTelegramToken() {
@@ -1283,6 +1288,9 @@ async function editChannel(channel: IMChannel | IMChannelOverview) {
   editingChannel.value = fullChannel;
   editingEnabled.value = fullChannel.enabled;
   channelNameTouched.value = true;
+  // O5 (code review): an edit drawer must not inherit a validation result
+  // from a previous drawer session for a different token.
+  resetTelegramValidation();
   formData.value = {
     target_agent_id: fullChannel.agent_id,
     platform: fullChannel.platform,
@@ -1294,6 +1302,7 @@ async function editChannel(channel: IMChannel | IMChannelOverview) {
     knowledge_base_id: fullChannel.knowledge_base_id || '',
     credentials: { ...fullChannel.credentials },
   };
+  telegramOriginalToken.value = String(fullChannel.credentials?.bot_token || '').trim();
   normalizeYunzhijiaCredentials();
   showCreateDialog.value = true;
 }
@@ -1337,6 +1346,24 @@ async function handleSave() {
     if (formData.value.platform === 'telegram' && !telegramBotToken.value) {
       MessagePlugin.warning(t('agentEditor.im.telegramTokenRequired'));
       return;
+    }
+    // S1 gate: a new Telegram channel can only be saved after the current
+    // token was verified ("Validate & connect"); when editing, only a
+    // changed token needs re-validation. The watcher clears
+    // telegramValidatedUsername whenever the token changes, so a non-empty
+    // value always belongs to the current token.
+    if (formData.value.platform === 'telegram') {
+      const tokenChanged = !editingChannel.value || telegramBotToken.value !== telegramOriginalToken.value;
+      if (tokenChanged && !telegramValidatedUsername.value) {
+        MessagePlugin.warning(t('agentEditor.im.telegramValidateFirst'));
+        return;
+      }
+      // S3: webhook mode requires secret_token — the backend rejects every
+      // callback without it (403). Long polling (default) is unaffected.
+      if (formData.value.mode === 'webhook' && !String(formData.value.credentials.secret_token || '').trim()) {
+        MessagePlugin.warning(t('agentEditor.im.telegramSecretTokenRequired'));
+        return;
+      }
     }
     // For Feishu / DingTalk created by scanning, the bot must have been created first
     if (showScan.value && !scanBound.value) {

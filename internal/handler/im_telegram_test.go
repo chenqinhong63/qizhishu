@@ -121,6 +121,53 @@ func TestValidateTelegramBotToken(t *testing.T) {
 		}
 	})
 
+	t.Run("telegram 5xx returns 502 not 400", func(t *testing.T) {
+		errAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"ok":false,"error_code":500,"description":"Internal Server Error"}`))
+		}))
+		defer errAPI.Close()
+		swapTelegramAPI(t, errAPI.URL)
+		code, out := callValidateTelegram(t, `{"bot_token":"`+fakeToken+`"}`)
+		if code != http.StatusBadGateway {
+			t.Fatalf("status = %d, want %d; body=%v", code, http.StatusBadGateway, out)
+		}
+		if !strings.Contains(jsonString(t, out), "failed to reach Telegram API") {
+			t.Fatalf("body = %v, want failed to reach Telegram API error", out)
+		}
+	})
+
+	t.Run("telegram 500 with unparseable body returns 502", func(t *testing.T) {
+		errAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`not json`))
+		}))
+		defer errAPI.Close()
+		swapTelegramAPI(t, errAPI.URL)
+		code, _ := callValidateTelegram(t, `{"bot_token":"`+fakeToken+`"}`)
+		if code != http.StatusBadGateway {
+			t.Fatalf("status = %d, want %d", code, http.StatusBadGateway)
+		}
+	})
+
+	t.Run("telegram 403 keeps 400 invalid token", func(t *testing.T) {
+		errAPI := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"ok":false,"error_code":403,"description":"Forbidden"}`))
+		}))
+		defer errAPI.Close()
+		swapTelegramAPI(t, errAPI.URL)
+		code, out := callValidateTelegram(t, `{"bot_token":"`+fakeToken+`"}`)
+		if code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want %d; body=%v", code, http.StatusBadRequest, out)
+		}
+		if !strings.Contains(jsonString(t, out), "invalid bot_token") {
+			t.Fatalf("body = %v, want invalid bot_token error", out)
+		}
+	})
+
 	t.Run("malformed JSON returns 400", func(t *testing.T) {
 		swapTelegramAPI(t, fakeAPI.URL)
 		code, _ := callValidateTelegram(t, `not json`)

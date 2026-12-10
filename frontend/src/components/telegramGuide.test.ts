@@ -20,3 +20,24 @@ test('telegram guide copy exists in every locale', () => {
     }
   }
 })
+
+// M1 (code review): the title must say the QR code opens BotFather, not
+// that it creates a bot — Telegram has no scan-to-create-bot API, and the
+// guide intro already says so. A misleading title is what users see first.
+test('telegram guide title says "open BotFather", not "create a bot"', () => {
+  const expected: Record<keyof typeof LOCALE_BUNDLES, string> = {
+    'en-US': 'Scan to open BotFather',
+    'zh-CN': '扫码打开 BotFather',
+    'zh-TW': '掃碼開啟 BotFather',
+    'ko-KR': 'QR로 BotFather 열기',
+    'ru-RU': 'Открыть BotFather по QR-коду',
+    'ja-JP': 'QRコードで BotFather を開く',
+  }
+  for (const [locale, want] of Object.entries(expected)) {
+    const value = getLocaleValueAtPath(
+      LOCALE_BUNDLES[locale as keyof typeof LOCALE_BUNDLES],
+      'agentEditor.im.telegramGuideTitle',
+    )
+    assert.equal(value, want, `${locale}: telegramGuideTitle`)
+  }
+})

@@ -195,6 +195,81 @@ func TestParseTelegramMessage_ReplyToPhoto(t *testing.T) {
 	}
 }
 
+func TestParseTelegramMessage_ReplyToPhotoWithCaption(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 105,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Text:      "what is in this picture",
+		ReplyToMessage: &telegramMsg{
+			MessageID: 53,
+			From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+			Chat:      telegramChat{ID: 1001, Type: "private"},
+			Photo:     []telegramPhoto{{FileID: "photo-1", FileSize: 100}},
+			Caption:   "the product photo",
+		},
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil || incoming.Quote == nil {
+		t.Fatal("expected non-nil message and Quote")
+	}
+	if incoming.Quote.Content != "the product photo" {
+		t.Errorf("Quote.Content = %q, want %q", incoming.Quote.Content, "the product photo")
+	}
+	if incoming.Quote.NonTextType != "" {
+		t.Errorf("Quote.NonTextType = %q, want empty so the caption reaches QA as text", incoming.Quote.NonTextType)
+	}
+}
+
+func TestParseTelegramMessage_ReplyToDocumentWithCaption(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 106,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Text:      "is this the right file",
+		ReplyToMessage: &telegramMsg{
+			MessageID: 54,
+			From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+			Chat:      telegramChat{ID: 1001, Type: "private"},
+			Document:  &telegramDoc{FileID: "doc-1", FileName: "spec.pdf"},
+			Caption:   "the spec for v2",
+		},
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil || incoming.Quote == nil {
+		t.Fatal("expected non-nil message and Quote")
+	}
+	if incoming.Quote.Content != "the spec for v2" {
+		t.Errorf("Quote.Content = %q, want %q", incoming.Quote.Content, "the spec for v2")
+	}
+	if incoming.Quote.NonTextType != "" {
+		t.Errorf("Quote.NonTextType = %q, want empty so the caption reaches QA as text", incoming.Quote.NonTextType)
+	}
+}
+
+func TestParseTelegramMessage_PhotoWithCaption(t *testing.T) {
+	msg := &telegramMsg{
+		MessageID: 107,
+		From:      &telegramUser{ID: 1001, FirstName: "Alice"},
+		Chat:      telegramChat{ID: 1001, Type: "private"},
+		Photo:     []telegramPhoto{{FileID: "photo-2", FileSize: 200}},
+		Caption:   "what is this part",
+	}
+
+	incoming := parseTelegramMessage(msg)
+	if incoming == nil {
+		t.Fatal("expected non-nil message")
+	}
+	if incoming.MessageType != im.MessageTypeImage {
+		t.Errorf("MessageType = %q, want image", incoming.MessageType)
+	}
+	if incoming.Content != "what is this part" {
+		t.Errorf("Content = %q, want %q", incoming.Content, "what is this part")
+	}
+}
+
 func TestParseTelegramMessage_NoReplyMeansNoQuote(t *testing.T) {
 	msg := &telegramMsg{
 		MessageID: 104,

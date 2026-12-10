@@ -84,6 +84,7 @@ type telegramMsg struct {
 	From            *telegramUser   `json:"from"`
 	Chat            telegramChat    `json:"chat"`
 	Text            string          `json:"text"`
+	Caption         string          `json:"caption"`
 	Document        *telegramDoc    `json:"document"`
 	Photo           []telegramPhoto `json:"photo"`
 	ReplyToMessage  *telegramMsg    `json:"reply_to_message"`
@@ -205,6 +206,12 @@ func parseTelegramMessage(msg *telegramMsg) *im.IncomingMessage {
 		incoming.FileSize = int64(largest.FileSize)
 	}
 
+	// A photo/document sent with a caption carries its text in Caption,
+	// not Text; fall back to it so the question is not lost.
+	if incoming.Content == "" && msg.Caption != "" {
+		incoming.Content = msg.Caption
+	}
+
 	// Quoted (replied-to) message: feed it to the QA pipeline as context,
 	// mirroring the WeCom adapter's buildQuotedMessage.
 	if msg.ReplyToMessage != nil {
@@ -217,7 +224,10 @@ func parseTelegramMessage(msg *telegramMsg) *im.IncomingMessage {
 // buildQuotedMessage constructs a QuotedMessage from a replied-to Telegram
 // message. Returns nil only if the quoted message itself is nil. For
 // non-text quotes (photo, document), Content is empty and NonTextType is set
-// so downstream generates an LLM instruction instead of a placeholder.
+// so downstream generates an LLM instruction instead of a placeholder —
+// unless the quoted message carries a caption, in which case the caption
+// becomes the Content and NonTextType stays empty so formatQuotedContext
+// passes the caption through as text instead of the "cannot view" note.
 func buildQuotedMessage(quoted *telegramMsg) *im.QuotedMessage {
 	if quoted == nil {
 		return nil
@@ -225,6 +235,9 @@ func buildQuotedMessage(quoted *telegramMsg) *im.QuotedMessage {
 	result := &im.QuotedMessage{
 		MessageID: fmt.Sprintf("%d", quoted.MessageID),
 		Content:   quoted.Text,
+	}
+	if result.Content == "" {
+		result.Content = quoted.Caption
 	}
 	if quoted.From != nil {
 		result.SenderID = fmt.Sprintf("%d", quoted.From.ID)

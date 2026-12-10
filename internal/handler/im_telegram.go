@@ -54,6 +54,16 @@ func fetchTelegramBotIdentity(ctx context.Context, token string) (telegramBotIde
 		return identity, errTelegramUnreachable
 	}
 	defer resp.Body.Close()
+	// Distinguish Telegram-side failures from a bad token by status code
+	// before looking at the body: a 5xx means Telegram itself is down and
+	// must not be reported as an invalid token, and a 401 is the token
+	// rejection even if the body is unparseable.
+	if resp.StatusCode >= 500 {
+		return identity, errTelegramUnreachable
+	}
+	if resp.StatusCode == http.StatusUnauthorized {
+		return identity, errTelegramInvalidToken
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return identity, errTelegramUnreachable

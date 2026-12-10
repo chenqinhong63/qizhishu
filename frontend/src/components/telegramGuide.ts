@@ -22,4 +22,9 @@ export const TELEGRAM_GUIDE_I18N_KEYS = [
   'telegramValidated',
   'telegramTokenRequired',
   'telegramValidateFailed',
+  // S1: shown when saving a Telegram channel whose current token has not
+  // been verified yet.
+  'telegramValidateFirst',
+  // S3: shown when saving a Telegram webhook channel without secret_token.
+  'telegramSecretTokenRequired',
 ] as const
